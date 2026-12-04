@@ -57473,3 +57473,678 @@ msgstr ""
 #: app/services/telegram/telegram_estado.py:131
 msgid "cerrado"
 msgstr ""
+
+#: app/ui/mastodon_salud_dialog.py:50
+msgid "&Abrir la guía de configuración"
+msgstr ""
+
+#: app/ui/mastodon_salud_dialog.py:36
+msgid "&Comprobaciones del servidor:"
+msgstr ""
+
+#: app/ui/mastodon_salud_dialog.py:45
+msgid "&Detalle:"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:161
+msgid "1 vez"
+msgstr ""
+
+#: app/ui/mastodon_cuentas_dialogs.py:637
+msgid ""
+"Abre el navegador en la página de registro de la instancia. Cuando termine "
+"de registrarse y autorice la aplicación, pegue el código en el paso 2."
+msgstr ""
+
+#: app/gtk/dialogos.py:307
+msgid ""
+"Abre el navegador en la página de registro de la instancia. Cuando termines "
+"de registrarte y autorices la aplicación, pega aquí el código."
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:205
+msgid "Aplicaciones con las que más publicaste: {0}."
+msgstr ""
+
+#: app/gtk/dialogos.py:359
+msgid ""
+"Autoriza la aplicación en el navegador, copia el código y pégalo aquí. Si "
+"aún no tienes cuenta, usa el botón Crear una cuenta nueva en esta instancia."
+msgstr ""
+
+#: app/gtk/dialogos_mastodon_anual.py:77 app/ui/mf_mastodon5.py:52
+msgid "Aún no hay resumen de {0}. ¿Quieres ver el de {1}?"
+msgstr ""
+
+#: app/gtk/dialogos_mastodon_admin_extra.py:454
+msgid "Cargando las comprobaciones…"
+msgstr ""
+
+#: app/ui/mastodon_salud_dialog.py:104
+msgid "Comprobaciones actualizadas: {0}."
+msgstr ""
+
+#: app/gtk/dialogos_mastodon_admin_extra.py:443
+#: app/ui/mastodon_salud_dialog.py:38
+msgid "Comprobaciones del servidor"
+msgstr ""
+
+#: app/ui/mf_navegacion_arbol.py:241
+msgid ""
+"Comprobaciones del servidor con su gravedad y explicación (Mastodon 5.0)"
+msgstr ""
+
+#: app/services/mastodon/mastodon_salud.py:99
+msgid "Comprobada: {0}"
+msgstr ""
+
+#: app/gtk/preferencias.py:213
+msgid ""
+"Con Mastodon 5.0 o superior estas opciones se aplican en el propio servidor "
+"y cada carga llega completa."
+msgstr ""
+
+#: app/ui/mf_mastodon5.py:104
+msgid "Consultando la salud del servidor..."
+msgstr ""
+
+#: app/gtk/dialogos_mastodon_anual.py:89 app/ui/mf_mastodon5.py:35
+msgid "Consultando tu resumen del año..."
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:150
+msgid "Conversador"
+msgstr ""
+
+#: app/gtk/dialogos.py:376
+msgid ""
+"Crea la cuenta en el navegador, autoriza la aplicación, copia el código y "
+"pégalo aquí."
+msgstr ""
+
+#: app/gtk/dialogos.py:350
+msgid ""
+"Crea tu cuenta con la invitación en el navegador, autoriza la aplicación, "
+"copia el código y pégalo aquí."
+msgstr ""
+
+#: app/ui/mastodon_cuentas_dialogs.py:635
+msgid "Crear una cuenta &nueva en esta instancia"
+msgstr ""
+
+#: app/gtk/dialogos.py:303
+msgid "Crear una cuenta _nueva en esta instancia"
+msgstr ""
+
+#: app/ui/mastodon_cuentas_dialogs.py:636
+msgid "Crear una cuenta nueva en esta instancia"
+msgstr ""
+
+#: app/services/mastodon/mastodon_salud.py:38
+#: app/services/mastodon/mastodon_salud.py:38
+msgid "Crítica"
+msgstr ""
+
+#: app/ui/mastodon_lists.py:585
+msgid "Cuentas automatizadas (bots)"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:201
+msgid "Cuentas con las que más interactuaste: {0}."
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:203
+msgid "Cuentas que más impulsaste: {0}."
+msgstr ""
+
+#: app/gtk/dialogos_mastodon_anual.py:58 app/ui/mf_mastodon5.py:56
+msgid "Descargando el resumen de {0}..."
+msgstr ""
+
+#: app/ui/mastodon_cuentas_dialogs.py:611
+msgid ""
+"Dirección web del servidor Mastodon donde tiene su cuenta de usuario. Si "
+"tiene un enlace de invitación (https://servidor/invite/...), puede pegarlo "
+"aquí."
+msgstr ""
+
+#: app/services/mastodon/mastodon_estado_cuenta.py:71
+msgid ""
+"El inicio de sesión está desactivado para esta cuenta. Ponte en contacto con"
+" los administradores del servidor."
+msgstr ""
+
+#: app/services/mastodon/mastodon_colecciones.py:107
+msgid "El nombre admite como máximo {0} caracteres (tiene {1})."
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:234
+msgid "El resumen de {0} no está disponible (estado: {1})."
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:220
+msgid "El resumen no trae cifras que mostrar."
+msgstr ""
+
+#: app/services/mastodon/mastodon_social.py:282
+msgid "El servidor no acepta esa búsqueda. Prueba con otras palabras."
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:176
+msgid "El servidor no devolvió datos del resumen."
+msgstr ""
+
+#: app/gtk/dialogos_mastodon_anual.py:31 app/ui/mf_mastodon5.py:94
+msgid "El servidor no devolvió el resumen de {0}."
+msgstr ""
+
+#: app/gtk/dialogos_mastodon_admin_extra.py:467
+#: app/ui/mastodon_salud_dialog.py:85
+msgid "El servidor no ha comunicado ninguna comprobación."
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:191
+msgid "Empezaste a seguir a {0} cuentas."
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:186
+msgid "En total: {0} publicaciones propias, {1} respuestas y {2} impulsos."
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:149
+msgid "Encuestador"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:218
+msgid "Enlace para compartir tu resumen: {0}"
+msgstr ""
+
+#: app/ui/mastodon_salud_dialog.py:95
+msgid "Esta comprobación no tiene guía de configuración."
+msgstr ""
+
+#: app/services/mastodon/mastodon_estado_cuenta.py:69
+msgid ""
+"Esta cuenta está en memoria de una persona fallecida y no permite iniciar "
+"sesión."
+msgstr ""
+
+#: app/services/mastodon/mastodon_estado_cuenta.py:68
+msgid "Esta cuenta está suspendida por el servidor."
+msgstr ""
+
+#: app/services/mastodon/mastodon_estado_cuenta.py:67
+msgid "Esta cuenta se ha eliminado."
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:181
+msgid "Este año {0}"
+msgstr ""
+
+#: app/services/mastodon/mastodon_estado_cuenta.py:73
+msgid ""
+"Este servidor exige la verificación en dos pasos: actívala en la web de tu "
+"servidor (Preferencias, Cuenta) y vuelve a intentarlo."
+msgstr ""
+
+#: app/gtk/dialogos_mastodon_instancia.py:65
+#: app/services/mastodon/mastodon_social.py:606
+msgid "Este servidor no admite reacciones a los anuncios."
+msgstr ""
+
+#: app/ui/mastodon_cuentas_dialogs.py:705
+msgid ""
+"Este servidor no permite crear la cuenta desde la aplicación. Para usar la "
+"invitación, abra el enlace en el navegador, regístrese y después vuelva a "
+"iniciar sesión aquí."
+msgstr ""
+
+#: app/gtk/dialogos.py:355
+msgid ""
+"Este servidor no permite crear la cuenta desde la aplicación. Para usar la "
+"invitación, abre el enlace en el navegador, regístrate y después vuelve a "
+"iniciar sesión aquí."
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:249
+msgid "Esto se cambia en la web de tu servidor: Preferencias, Apariencia."
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:189
+msgid "Ganaste {0} seguidores nuevos."
+msgstr ""
+
+#: app/ui/mastodon_salud_dialog.py:39
+msgid "Gravedad"
+msgstr ""
+
+#: app/services/mastodon/mastodon_salud.py:92
+msgid "Gravedad: {0}"
+msgstr ""
+
+#: app/services/mastodon/mastodon_salud.py:103
+msgid "Guía de configuración: {0}"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:198
+msgid "Hashtags que más usaste: {0}."
+msgstr ""
+
+#: app/ui/mastodon_salud_dialog.py:40
+msgid "Ignorada"
+msgstr ""
+
+#: app/services/mastodon/mastodon_salud.py:95
+msgid "Ignorada: {0}"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:148
+msgid "Impulsor"
+msgstr ""
+
+#: app/services/mastodon/mastodon_social.py:275
+msgid ""
+"La búsqueda necesita al menos una palabra que incluir (no basta con excluir "
+"palabras con un guion delante)."
+msgstr ""
+
+#: app/services/mastodon/mastodon_colecciones.py:266
+msgid ""
+"La colección ya tiene el máximo de {0} cuentas que permite tu servidor."
+msgstr ""
+
+#: app/services/mastodon/mastodon_estado_cuenta.py:76
+msgid "La cuenta no está disponible ahora mismo en el servidor."
+msgstr ""
+
+#: app/services/mastodon/mastodon_colecciones.py:109
+msgid "La descripción admite como máximo {0} caracteres."
+msgstr ""
+
+#: app/ui/prefs_servicios.py:149
+msgid "Mostrar citas"
+msgstr ""
+
+#: app/gtk/preferencias.py:209
+msgid "Mostrar citas en Inicio, Local y Federada de Mastodon:"
+msgstr ""
+
+#: app/ui/prefs_servicios.py:149
+msgid "Mostrar citas en los timelines de Inicio, Local y Federada"
+msgstr ""
+
+#: app/gtk/preferencias.py:207
+msgid "Mostrar impulsos en Inicio, Local y Federada de Mastodon:"
+msgstr ""
+
+#: app/ui/prefs_servicios.py:154 app/ui/prefs_servicios.py:154
+msgid "Mostrar mensajes directos en Inicio"
+msgstr ""
+
+#: app/gtk/preferencias.py:210
+msgid "Mostrar mensajes directos en Inicio de Mastodon:"
+msgstr ""
+
+#: app/gtk/preferencias.py:208
+msgid "Mostrar respuestas en Inicio, Local y Federada de Mastodon:"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:227
+msgid ""
+"No hay resumen de {0} para tu cuenta: el servidor solo lo prepara para "
+"cuentas con suficiente actividad en el año, y únicamente durante la "
+"temporada del resumen."
+msgstr ""
+
+#: app/services/mastodon/mastodon_cuentas.py:418
+msgid "No se ha añadido la cuenta: cuando esté resuelto, vuelve a añadirla."
+msgstr ""
+
+#: app/ui/mastodon_salud_dialog.py:26
+msgid "No se pudieron obtener las comprobaciones de salud: {0}"
+msgstr ""
+
+#: app/gtk/dialogos_mastodon_admin_extra.py:461
+msgid "No se pudieron obtener las comprobaciones de salud: {e}"
+msgstr ""
+
+#: app/ui/mf_mastodon5.py:48
+msgid "No se pudo consultar el resumen del año: {0}"
+msgstr ""
+
+#: app/gtk/dialogos_mastodon_anual.py:52
+msgid "No se pudo consultar el resumen del año: {e}"
+msgstr ""
+
+#: app/ui/mf_mastodon5.py:91
+msgid "No se pudo descargar el resumen del año: {0}"
+msgstr ""
+
+#: app/gtk/dialogos_mastodon_anual.py:28
+msgid "No se pudo descargar el resumen del año: {e}"
+msgstr ""
+
+#: app/ui/mf_mastodon5.py:76
+msgid "No se pudo generar el resumen del año: {0}"
+msgstr ""
+
+#: app/gtk/dialogos_mastodon_anual.py:38
+msgid "No se pudo generar el resumen del año: {e}"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:147
+msgid "Observador"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:151
+msgid "Oráculo"
+msgstr ""
+
+#: app/gtk/dialogos.py:299
+msgid ""
+"Por ejemplo mastodon.social. Se abrirá el navegador para autorizar. Si "
+"tienes un enlace de invitación (https://servidor/invite/...), puedes pegarlo"
+" aquí."
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:196
+msgid "Publicaste más que el {0} % de las cuentas de tu servidor."
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:183
+msgid "Publicaste {0} veces durante el año."
+msgstr ""
+
+#: app/gtk/dialogos_mastodon_anual.py:33 app/ui/mf_mastodon5.py:96
+msgid "Resumen de {0} en Mastodon"
+msgstr ""
+
+#: app/gtk/dialogos_mastodon_anual.py:63 app/ui/mf_mastodon5.py:64
+msgid "Resumen de {0} pedido al servidor. Te avisaré cuando esté listo."
+msgstr ""
+
+#: app/gtk/dialogos_mastodon_anual.py:78 app/gtk/dialogos_mastodon_anual.py:68
+#: app/ui/mf_mastodon5.py:53 app/ui/mf_mastodon5.py:62
+msgid "Resumen del año"
+msgstr ""
+
+#: app/ui/mf_navegacion_arbol.py:151
+msgid "Resumen del año..."
+msgstr ""
+
+#: app/gtk/dialogos_mastodon_admin_extra.py:443
+#: app/ui/mastodon_salud_dialog.py:31
+msgid "Salud del servidor"
+msgstr ""
+
+#: app/ui/mf_navegacion_arbol.py:240
+msgid "Salud del servidor..."
+msgstr ""
+
+#: app/ui/mastodon_cuentas_dialogs.py:699
+msgid ""
+"Se ha abierto el navegador para crear su cuenta con la invitación. Cuando "
+"termine el registro y autorice la aplicación, copie el código y péguelo en "
+"el paso 2."
+msgstr ""
+
+#: app/ui/mastodon_cuentas_dialogs.py:726
+msgid ""
+"Se ha abierto el navegador para crear una cuenta nueva. Cuando termine el "
+"registro y autorice la aplicación, copie el código y péguelo en el paso 2."
+msgstr ""
+
+#: app/ui/mastodon_cuentas_dialogs.py:709
+msgid ""
+"Se ha abierto el navegador web para que autorice los permisos de la "
+"aplicación. Tras aceptar, copie el código y péguelo en el paso 2. Si aún no "
+"tiene cuenta, use el botón Crear una cuenta nueva en esta instancia."
+msgstr ""
+
+#: app/ui/prefs_servicios.py:151
+msgid ""
+"Si lo desactivas, en Inicio, Local y Federada no se mostrarán las "
+"publicaciones que citan a otra."
+msgstr ""
+
+#: app/ui/prefs_servicios.py:156
+msgid ""
+"Si lo desactivas, los mensajes directos solo aparecen en su buffer de "
+"Directos y no en Inicio. Con Mastodon 5.0 o superior estas opciones se "
+"aplican en el propio servidor y cada carga llega completa."
+msgstr ""
+
+#: app/services/mastodon/mastodon_salud.py:63
+msgid "Sin gravedad"
+msgstr ""
+
+#: app/services/mastodon/mastodon_estado_cuenta.py:63
+msgid ""
+"Tu cuenta aún no está confirmada: abre el enlace del correo que te ha "
+"enviado el servidor para confirmarla."
+msgstr ""
+
+#: app/services/mastodon/mastodon_estado_cuenta.py:65
+msgid ""
+"Tu cuenta está pendiente de que la aprueben los administradores del "
+"servidor. Normalmente recibirás un correo cuando la aprueben."
+msgstr ""
+
+#: app/ui/mf_navegacion_arbol.py:151
+msgid ""
+"Tu informe anual de Mastodon: publicaciones, seguidores nuevos, hashtags y "
+"cuentas con las que más interactuaste (si tu servidor lo ofrece)"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:242
+msgid "Tu línea de Inicio (preferencias de tu cuenta en el servidor):"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:194
+msgid "Tu mes más activo fue {0}, con {1} publicaciones."
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:181
+msgid "Tu perfil del año: {0}."
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:209
+msgid "Tu publicación con más favoritos ({0} favoritos): {1}"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:210
+msgid "Tu publicación con más respuestas ({0} respuestas): {1}"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:208
+msgid "Tu publicación más impulsada ({0} impulsos): {1}"
+msgstr ""
+
+#: app/gtk/dialogos_mastodon_anual.py:66 app/ui/mf_mastodon5.py:60
+msgid ""
+"Tu resumen de {0} aún no está preparado. ¿Quieres pedir al servidor que lo "
+"genere? Puede tardar unos minutos; te avisaré cuando esté listo."
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:177
+msgid "Tu resumen de {0} en Mastodon."
+msgstr ""
+
+#: app/gtk/dialogos_mastodon_anual.py:44 app/ui/mf_mastodon5.py:84
+msgid ""
+"Tu resumen de {0} ya está listo. Ábrelo desde Mastodon, Resumen del año, "
+"cuando cierres la ventana actual."
+msgstr ""
+
+#: app/gtk/dialogos_mastodon_anual.py:70 app/ui/mf_mastodon5.py:68
+msgid ""
+"Tu servidor está preparando el resumen de {0}. Te avisaré cuando esté listo."
+msgstr ""
+
+#: app/gtk/dialogos_mastodon_anual.py:87
+#: app/services/mastodon/mastodon_anual.py:233 app/ui/mf_mastodon5.py:33
+msgid "Tu servidor no ofrece el resumen del año."
+msgstr ""
+
+#: app/services/mastodon/mastodon_salud.py:33
+msgid ""
+"Tu servidor no ofrece las comprobaciones de salud (requiere Mastodon 5.0 y "
+"permisos de administración)."
+msgstr ""
+
+#: app/services/mastodon/mastodon_colecciones.py:111
+msgid "Tu servidor permite como máximo {0} cuentas por colección."
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:230
+msgid ""
+"Tu servidor sigue preparando el resumen de {0}. Vuelve a abrir «Resumen del "
+"año» dentro de unos minutos."
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:244
+msgid "Tus impulsos en Inicio: {0}"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:247
+msgid "Tus publicaciones en Inicio: {0}"
+msgstr ""
+
+#: app/gtk/dialogos_mastodon_admin_extra.py:445
+msgid "Ver el _detalle"
+msgstr ""
+
+#: app/ui/mf_telegram_chats.py:422
+msgid "[Notificación]"
+msgstr ""
+
+#: app/gtk/dialogos_mastodon_admin_extra.py:446
+msgid "_Abrir la guía de configuración"
+msgstr ""
+
+#: app/gtk/aplicacion.py:149
+msgid "_Resumen del año…"
+msgstr ""
+
+#: app/gtk/aplicacion.py:174
+msgid "_Salud del servidor…"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:156
+msgid "abril"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:157
+msgid "agosto"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:149
+msgid "al menos una de cada diez de tus publicaciones llevaba encuesta."
+msgstr ""
+
+#: app/services/mastodon/mastodon_salud.py:45
+msgid "con avisos"
+msgstr ""
+
+#: app/services/mastodon/mastodon_salud.py:86
+msgid "con guía de configuración"
+msgstr ""
+
+#: app/services/mastodon/mastodon_salud.py:44
+#: app/services/mastodon/mastodon_salud.py:44
+#: app/services/mastodon/mastodon_salud.py:45
+#: app/services/mastodon/mastodon_salud.py:45
+msgid "con problemas"
+msgstr ""
+
+#: app/services/mastodon/mastodon_salud.py:43
+#: app/services/mastodon/mastodon_salud.py:43
+#: app/services/mastodon/mastodon_salud.py:43
+#: app/services/mastodon/mastodon_salud.py:44
+msgid "correcta"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:157
+msgid "diciembre"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:156
+msgid "enero"
+msgstr ""
+
+#: app/services/mastodon/mastodon_salud.py:82
+msgid "estado: {0}"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:156
+msgid "febrero"
+msgstr ""
+
+#: app/services/mastodon/mastodon_salud.py:84
+msgid "ignorada"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:148
+msgid "impulsaste más del doble de lo que publicaste por tu cuenta."
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:156
+msgid "julio"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:156
+msgid "junio"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:156
+msgid "marzo"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:156
+msgid "mayo"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:157
+msgid "noviembre"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:157
+msgid "octubre"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:248
+msgid "ocultas"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:245
+msgid "ocultos"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:151
+msgid "publicaste sobre todo contenido propio, más que respuestas e impulsos."
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:147
+msgid "publicaste, respondiste e impulsaste menos que la media del año."
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:150
+msgid "respondiste más del doble de lo que publicaste por tu cuenta."
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:245
+#: app/services/mastodon/mastodon_anual.py:248
+msgid "se muestran"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:157
+msgid "septiembre"
+msgstr ""
+
+#: app/services/mastodon/mastodon_anual.py:161
+msgid "{0} veces"
+msgstr ""
+
+#: app/gtk/dialogos_mastodon_admin_extra.py:466
+msgid "{n} comprobaciones"
+msgstr ""

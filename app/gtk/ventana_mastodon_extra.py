@@ -52,6 +52,12 @@ class _MastodonExtraMixin:
             from .dialogos_mastodon_instancia import info_instancia
             info_instancia(self, acc)
 
+    def ms_resumen_anual(self):
+        acc = self._ms_cuenta()
+        if acc is not None:
+            from .dialogos_mastodon_anual import resumen_anual
+            resumen_anual(self, acc)
+
     def ms_cuentas(self, tipo: str):
         acc = self._ms_cuenta()
         if acc is not None:
@@ -105,10 +111,12 @@ class _MastodonExtraMixin:
         accion("ms-anuncios", lambda: self._ms_dialogo("dialogos_mastodon_instancia", "DialogoAnuncios"))
         accion("ms-enlaces-tendencia", lambda: self._ms_dialogo("dialogos_mastodon_instancia", "DialogoEnlacesTendencia"))
         accion("ms-info-instancia", self.ms_info_instancia)
+        accion("ms-resumen-anual", self.ms_resumen_anual)
         accion("ms-directorio", lambda: self.ms_cuentas("directorio"))
         accion("ms-sugerencias", lambda: self.ms_cuentas("sugerencias"))
         for nombre, clase in (("ms-admin-ip", "DialogoBloqueosIP"), ("ms-admin-tendencias", "DialogoTendenciasAdmin"),
-                              ("ms-admin-estadisticas", "DialogoEstadisticasAdmin")):
+                              ("ms-admin-estadisticas", "DialogoEstadisticasAdmin"),
+                              ("ms-admin-salud", "DialogoSaludServidor")):
             accion(nombre, lambda c=clase: self._ms_dialogo("dialogos_mastodon_admin_extra", c))
         for nombre, recurso in (("ms-admin-permitidos", "domain_allows"), ("ms-admin-correos", "email_domains"),
                                 ("ms-admin-canonicos", "canonical_emails")):

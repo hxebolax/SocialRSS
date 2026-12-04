@@ -72,15 +72,43 @@ def _lista_de(respuesta: Any) -> list:
     return []
 
 
-def validar_datos_coleccion(datos: Dict[str, Any]) -> Optional[str]:
-    """Mensaje de error si los datos no cumplen los límites oficiales, o None."""
+def limites_por_defecto() -> Dict[str, int]:
+    """Límites de las colecciones cuando el servidor no los indica (max_items 0 = sin tope)."""
+    return {"max_items": 0, "max_nombre": MAX_NOMBRE, "max_descripcion": MAX_DESCRIPCION}
+
+
+def limites_de_configuracion(conf: Any) -> Dict[str, int]:
+    """Mastodon 5.0: configuration.collections {max_items, max_name_length,
+    max_description_length} de /api/v2/instance. Sin ese bloque, los límites de siempre."""
+    lim = limites_por_defecto()
+    col = _g(conf, "collections") if conf else None
+    if not col:
+        return lim
+    for clave, origen in (("max_items", "max_items"), ("max_nombre", "max_name_length"),
+                          ("max_descripcion", "max_description_length")):
+        try:
+            valor = int(_g(col, origen, 0) or 0)
+        except (TypeError, ValueError):
+            valor = 0
+        if valor > 0:
+            lim[clave] = valor
+    return lim
+
+
+def validar_datos_coleccion(datos: Dict[str, Any], limites: Optional[Dict[str, int]] = None,
+                            n_cuentas: int = 0) -> Optional[str]:
+    """Mensaje de error si los datos no cumplen los límites (los del servidor si se conocen), o None."""
+    lim = limites or limites_por_defecto()
+    max_nombre, max_desc = lim.get("max_nombre") or MAX_NOMBRE, lim.get("max_descripcion") or MAX_DESCRIPCION
     nombre = (datos.get("name") or "").strip()
     if not nombre:
-        return "La colección necesita un nombre."
-    if len(nombre) > MAX_NOMBRE:
-        return f"El nombre admite como máximo {MAX_NOMBRE} caracteres (tiene {len(nombre)})."
-    if len(datos.get("description") or "") > MAX_DESCRIPCION:
-        return f"La descripción admite como máximo {MAX_DESCRIPCION} caracteres."
+        return _("La colección necesita un nombre.")
+    if len(nombre) > max_nombre:
+        return _("El nombre admite como máximo {0} caracteres (tiene {1}).").format(max_nombre, len(nombre))
+    if len(datos.get("description") or "") > max_desc:
+        return _("La descripción admite como máximo {0} caracteres.").format(max_desc)
+    if lim.get("max_items") and n_cuentas > lim["max_items"]:
+        return _("Tu servidor permite como máximo {0} cuentas por colección.").format(lim["max_items"])
     return None
 
 
@@ -103,6 +131,14 @@ class _ColeccionesMixin:
 
     def admite_colecciones(self, account_id: int) -> bool:
         return self.version_api(account_id) >= API_COLECCIONES
+
+    def limites_colecciones(self, account_id: int) -> Dict[str, int]:
+        """Límites de las colecciones de la instancia (cacheados con sus capacidades)."""
+        try:
+            lim = (self.capacidades(account_id) or {}).get("colecciones")
+        except Exception:
+            lim = None
+        return dict(lim) if lim else limites_por_defecto()
 
     def _cliente_colecciones(self, account_id: int):
         client = self.obtener_cliente(account_id)
@@ -171,7 +207,8 @@ class _ColeccionesMixin:
     def crear_coleccion_async(self, account_id: int, datos: Dict[str, Any],
                               accts: Optional[List[str]] = None, callback: Optional[Callable] = None):
         """Crea una colección. accts: @usuarios a incluir desde el principio (opcional)."""
-        error = validar_datos_coleccion(datos)
+        error = validar_datos_coleccion(datos, self.limites_colecciones(account_id),
+                                        len([a for a in (accts or []) if a and a.strip()]))
         if error:
             if callback:
                 callback(None, MastodonServiceError(error))
@@ -190,7 +227,7 @@ class _ColeccionesMixin:
 
     def editar_coleccion_async(self, account_id: int, coleccion_id: str, datos: Dict[str, Any],
                                callback: Optional[Callable] = None):
-        error = validar_datos_coleccion(datos)
+        error = validar_datos_coleccion(datos, self.limites_colecciones(account_id))
         if error:
             if callback:
                 callback(None, MastodonServiceError(error))
@@ -222,6 +259,12 @@ class _ColeccionesMixin:
             cuenta = self._resolver_cuenta(client, acct)
             if not cuenta:
                 raise MastodonServiceError(f"No se encontró la cuenta @{(acct or '').lstrip('@')}.")
+            tope = self.limites_colecciones(account_id).get("max_items") or 0
+            if tope:
+                actual = self._peticion_directa(client, "GET", f"/api/v1/collections/{coleccion_id}")
+                if len(coleccion_a_dict(_g(actual, "collection")).get("items", [])) >= tope:
+                    raise MastodonServiceError(_(
+                        "La colección ya tiene el máximo de {0} cuentas que permite tu servidor.").format(tope))
             politica = _g(_g(cuenta, "feature_approval") or {}, "current_user", "") or ""
             if politica in ("denied", "unknown", "missing"):
                 raise MastodonServiceError(

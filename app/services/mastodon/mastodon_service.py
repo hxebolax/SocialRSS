@@ -29,9 +29,11 @@ from app.services.mastodon.mastodon_admin import _AdminMixin
 from app.services.mastodon.mastodon_colecciones import _ColeccionesMixin
 from app.services.mastodon.mastodon_filtros import _FiltrosMixin
 from app.services.mastodon.mastodon_citas import _CitasMixin
+from app.services.mastodon.mastodon_anual import _AnualMixin
+from app.services.mastodon.mastodon_salud import _SaludServidorMixin
 
 class MastodonService(_CuentasMixin, _TimelinesMixin, _AccionesMixin, _SocialMixin, _PerfilMixin, _AdminMixin,
-                      _ColeccionesMixin, _FiltrosMixin, _CitasMixin):
+                      _ColeccionesMixin, _FiltrosMixin, _CitasMixin, _AnualMixin, _SaludServidorMixin):
     """Administrador de cuentas y operaciones de la API de Mastodon."""
     
     def __init__(self):

@@ -203,6 +203,15 @@ class DialogoPreferencias(Gtk.Window):
         p.campo(_("Mostrar la _bandeja de entrada unificada:"), self.bandeja,
                 _("Un buffer que reúne publicaciones de varios buffers y redes que elijas. Se añaden desde el menú Ver "
                   "o con el menú del buffer en el árbol."))
+        self.mastodon_todos = {}
+        for opcion, texto in (("show_boosts", _("Mostrar impulsos en Inicio, Local y Federada de Mastodon:")),
+                              ("show_replies", _("Mostrar respuestas en Inicio, Local y Federada de Mastodon:")),
+                              ("show_quotes", _("Mostrar citas en Inicio, Local y Federada de Mastodon:")),
+                              ("show_direct_home", _("Mostrar mensajes directos en Inicio de Mastodon:"))):
+            self.mastodon_todos[opcion] = p.interruptor(config.get("mastodon", opcion, True))
+            p.campo(texto, self.mastodon_todos[opcion],
+                    _("Con Mastodon 5.0 o superior estas opciones se aplican en el propio servidor y cada carga llega completa.")
+                    if opcion == "show_direct_home" else "")
         self.tiempo_real = p.interruptor(config.get("gtk", "mastodon_realtime", True))
         p.campo(_("_Tiempo real en Mastodon:"), self.tiempo_real)
         self.tiempo_real_bsky = p.interruptor(config.get("gtk", "bluesky_realtime", True))
@@ -537,6 +546,8 @@ class DialogoPreferencias(Gtk.Window):
         config.set("rss", "no_conservar_entre_sesiones", self.rss_no_conservar.get_active())
         config.set("rss", "corte_al_limpiar", self.rss_corte.get_active())
         config.set("gtk", "mastodon_realtime", self.tiempo_real.get_active())
+        for opcion, interruptor in self.mastodon_todos.items():
+            config.set("mastodon", opcion, interruptor.get_active())
         config.set("gtk", "bluesky_realtime", self.tiempo_real_bsky.get_active())
         config.set("gtk", "wsocial_realtime", self.tiempo_real_ws.get_active())
         config.set("wsocial", "intervalo_tiempo_real", int(self.ws_intervalo.get_value()))

@@ -144,7 +144,7 @@ ESQUEMAS_BARRA = {
         ("Mi perfil y seguidores", [
             "Editar mi perfil de Mastodon...", "Hashtags destacados de mi perfil...",
             "Cuentas destacadas en mi perfil...", "Destacar un hashtag en mi perfil...",
-            "Solicitudes de seguimiento...", "Novedades de seguidores...",
+            "Solicitudes de seguimiento...", "Novedades de seguidores...", "Resumen del año...",
         ]),
         ("Hashtags", [
             "Seguir un hashtag...", "Hashtags que sigues...",

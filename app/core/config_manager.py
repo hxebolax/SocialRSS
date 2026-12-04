@@ -257,6 +257,9 @@ DEFAULTS: Dict[str, Any] = {
         "lists_cache": [],
         "show_boosts": True,
         "show_replies": True,
+        # Ocultar también citas y mensajes directos en Inicio, Local y Federada (False = ocultar).
+        "show_quotes": True,
+        "show_direct_home": True,
         "buffer_order": ["home", "notifications", "mentions", "bookmarks", "favourites", "sent", "direct", "local", "public", "announcements", "trending", "followers", "following", "blocked", "muted"]
     },
     "bluesky": {

@@ -235,10 +235,14 @@ class _Mf_telegram_handlers:
             ann_id = ann.split(":", 1)[1] if ":" in ann else ann
             item_leido = menu.Append(wx.ID_ANY, _("Marcar este anuncio como leído"))
             self.Bind(wx.EVT_MENU, lambda e, a=ann_id: self._on_anuncio_leido(a), item_leido)
-            item_reac = menu.Append(wx.ID_ANY, _("Reaccionar a este anuncio..."))
-            self.Bind(wx.EVT_MENU, lambda e, a=ann_id: self._on_anuncio_reaccionar(a, True), item_reac)
-            item_quitar_reac = menu.Append(wx.ID_ANY, _("Quitar mi reacción..."))
-            self.Bind(wx.EVT_MENU, lambda e, a=ann_id: self._on_anuncio_reaccionar(a, False), item_quitar_reac)
+            # Mastodon 5.0: el servidor puede desactivar las reacciones; entonces no se ofrecen.
+            _anuncios = (getattr(self, "_cache_anuncios", None) or {}).get(self.active_mastodon_account_id) or []
+            _este = next((x for x in _anuncios if str(x.get("id")) == str(ann_id)), {})
+            if _este.get("reacciones", True):
+                item_reac = menu.Append(wx.ID_ANY, _("Reaccionar a este anuncio..."))
+                self.Bind(wx.EVT_MENU, lambda e, a=ann_id: self._on_anuncio_reaccionar(a, True), item_reac)
+                item_quitar_reac = menu.Append(wx.ID_ANY, _("Quitar mi reacción..."))
+                self.Bind(wx.EVT_MENU, lambda e, a=ann_id: self._on_anuncio_reaccionar(a, False), item_quitar_reac)
             self.PopupMenu(menu)
             menu.Destroy()
             return

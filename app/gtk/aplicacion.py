@@ -146,6 +146,7 @@ def _menu() -> Gio.Menu:
                                      (_("Cuentas _destacadas en mi perfil…"), "win.ms-cuentas-destacadas"),
                                      (_("Servidores _bloqueados…"), "win.ms-dominios-bloqueados"),
                                      (_("_Novedades de seguidores…"), "win.ms-novedades-seguidores"),
+                                     (_("_Resumen del año…"), "win.ms-resumen-anual"),
                                      (_("Quitar mi foto de _perfil…"), "win.ms-quitar-avatar"),
                                      (_("Quitar mi imagen de _cabecera…"), "win.ms-quitar-cabecera")))
     cuentas.append_section(None, sec((_("_Anuncios del servidor…"), "win.ms-anuncios"),
@@ -169,7 +170,8 @@ def _menu() -> Gio.Menu:
                                    (_("Dominios de correo bloqueados…"), "win.ms-admin-correos"),
                                    (_("Correos canónicos bloqueados…"), "win.ms-admin-canonicos"),
                                    (_("_Tendencias y descubrimiento…"), "win.ms-admin-tendencias"),
-                                   (_("_Estadísticas del servidor…"), "win.ms-admin-estadisticas")))
+                                   (_("_Estadísticas del servidor…"), "win.ms-admin-estadisticas"),
+                                   (_("_Salud del servidor…"), "win.ms-admin-salud")))
     cuentas.append_submenu(_("Adminis_tración de la instancia"), admin)
     pub.append_submenu(_("Mi _cuenta"), cuentas)
     barra.append_submenu(_("_Mastodon"), pub)

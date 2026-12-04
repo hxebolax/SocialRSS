@@ -47369,3 +47369,581 @@ msgstr ""
 
 msgid "cerrado"
 msgstr "cerrado"
+
+msgid "&Abrir la guía de configuración"
+msgstr "&Abrir la guía de configuración"
+
+msgid "&Comprobaciones del servidor:"
+msgstr "&Comprobaciones del servidor:"
+
+msgid "&Detalle:"
+msgstr "&Detalle:"
+
+msgid "1 vez"
+msgstr "1 vez"
+
+msgid ""
+"Abre el navegador en la página de registro de la instancia. Cuando termine "
+"de registrarse y autorice la aplicación, pegue el código en el paso 2."
+msgstr ""
+"Abre el navegador en la página de registro de la instancia. Cuando termine "
+"de registrarse y autorice la aplicación, pegue el código en el paso 2."
+
+msgid ""
+"Abre el navegador en la página de registro de la instancia. Cuando termines "
+"de registrarte y autorices la aplicación, pega aquí el código."
+msgstr ""
+"Abre el navegador en la página de registro de la instancia. Cuando termines "
+"de registrarte y autorices la aplicación, pega aquí el código."
+
+msgid "Aplicaciones con las que más publicaste: {0}."
+msgstr "Aplicaciones con las que más publicaste: {0}."
+
+msgid ""
+"Autoriza la aplicación en el navegador, copia el código y pégalo aquí. Si "
+"aún no tienes cuenta, usa el botón Crear una cuenta nueva en esta instancia."
+msgstr ""
+"Autoriza la aplicación en el navegador, copia el código y pégalo aquí. Si "
+"aún no tienes cuenta, usa el botón Crear una cuenta nueva en esta instancia."
+
+msgid "Aún no hay resumen de {0}. ¿Quieres ver el de {1}?"
+msgstr "Aún no hay resumen de {0}. ¿Quieres ver el de {1}?"
+
+msgid "Cargando las comprobaciones…"
+msgstr "Cargando las comprobaciones…"
+
+msgid "Comprobaciones actualizadas: {0}."
+msgstr "Comprobaciones actualizadas: {0}."
+
+msgid "Comprobaciones del servidor"
+msgstr "Comprobaciones del servidor"
+
+msgid ""
+"Comprobaciones del servidor con su gravedad y explicación (Mastodon 5.0)"
+msgstr ""
+"Comprobaciones del servidor con su gravedad y explicación (Mastodon 5.0)"
+
+msgid "Comprobada: {0}"
+msgstr "Comprobada: {0}"
+
+msgid ""
+"Con Mastodon 5.0 o superior estas opciones se aplican en el propio servidor "
+"y cada carga llega completa."
+msgstr ""
+"Con Mastodon 5.0 o superior estas opciones se aplican en el propio servidor "
+"y cada carga llega completa."
+
+msgid "Consultando la salud del servidor..."
+msgstr "Consultando la salud del servidor..."
+
+msgid "Consultando tu resumen del año..."
+msgstr "Consultando tu resumen del año..."
+
+msgid "Conversador"
+msgstr "Conversador"
+
+msgid ""
+"Crea la cuenta en el navegador, autoriza la aplicación, copia el código y "
+"pégalo aquí."
+msgstr ""
+"Crea la cuenta en el navegador, autoriza la aplicación, copia el código y "
+"pégalo aquí."
+
+msgid ""
+"Crea tu cuenta con la invitación en el navegador, autoriza la aplicación, "
+"copia el código y pégalo aquí."
+msgstr ""
+"Crea tu cuenta con la invitación en el navegador, autoriza la aplicación, "
+"copia el código y pégalo aquí."
+
+msgid "Crear una cuenta &nueva en esta instancia"
+msgstr "Crear una cuenta &nueva en esta instancia"
+
+msgid "Crear una cuenta _nueva en esta instancia"
+msgstr "Crear una cuenta _nueva en esta instancia"
+
+msgid "Crear una cuenta nueva en esta instancia"
+msgstr "Crear una cuenta nueva en esta instancia"
+
+msgid "Crítica"
+msgstr "Crítica"
+
+msgid "Cuentas automatizadas (bots)"
+msgstr "Cuentas automatizadas (bots)"
+
+msgid "Cuentas con las que más interactuaste: {0}."
+msgstr "Cuentas con las que más interactuaste: {0}."
+
+msgid "Cuentas que más impulsaste: {0}."
+msgstr "Cuentas que más impulsaste: {0}."
+
+msgid "Descargando el resumen de {0}..."
+msgstr "Descargando el resumen de {0}..."
+
+msgid ""
+"Dirección web del servidor Mastodon donde tiene su cuenta de usuario. Si "
+"tiene un enlace de invitación (https://servidor/invite/...), puede pegarlo "
+"aquí."
+msgstr ""
+"Dirección web del servidor Mastodon donde tiene su cuenta de usuario. Si "
+"tiene un enlace de invitación (https://servidor/invite/...), puede pegarlo "
+"aquí."
+
+msgid ""
+"El inicio de sesión está desactivado para esta cuenta. Ponte en contacto con"
+" los administradores del servidor."
+msgstr ""
+"El inicio de sesión está desactivado para esta cuenta. Ponte en contacto con"
+" los administradores del servidor."
+
+msgid "El nombre admite como máximo {0} caracteres (tiene {1})."
+msgstr "El nombre admite como máximo {0} caracteres (tiene {1})."
+
+msgid "El resumen de {0} no está disponible (estado: {1})."
+msgstr "El resumen de {0} no está disponible (estado: {1})."
+
+msgid "El resumen no trae cifras que mostrar."
+msgstr "El resumen no trae cifras que mostrar."
+
+msgid "El servidor no acepta esa búsqueda. Prueba con otras palabras."
+msgstr "El servidor no acepta esa búsqueda. Prueba con otras palabras."
+
+msgid "El servidor no devolvió datos del resumen."
+msgstr "El servidor no devolvió datos del resumen."
+
+msgid "El servidor no devolvió el resumen de {0}."
+msgstr "El servidor no devolvió el resumen de {0}."
+
+msgid "El servidor no ha comunicado ninguna comprobación."
+msgstr "El servidor no ha comunicado ninguna comprobación."
+
+msgid "Empezaste a seguir a {0} cuentas."
+msgstr "Empezaste a seguir a {0} cuentas."
+
+msgid "En total: {0} publicaciones propias, {1} respuestas y {2} impulsos."
+msgstr "En total: {0} publicaciones propias, {1} respuestas y {2} impulsos."
+
+msgid "Encuestador"
+msgstr "Encuestador"
+
+msgid "Enlace para compartir tu resumen: {0}"
+msgstr "Enlace para compartir tu resumen: {0}"
+
+msgid "Esta comprobación no tiene guía de configuración."
+msgstr "Esta comprobación no tiene guía de configuración."
+
+msgid ""
+"Esta cuenta está en memoria de una persona fallecida y no permite iniciar "
+"sesión."
+msgstr ""
+"Esta cuenta está en memoria de una persona fallecida y no permite iniciar "
+"sesión."
+
+msgid "Esta cuenta está suspendida por el servidor."
+msgstr "Esta cuenta está suspendida por el servidor."
+
+msgid "Esta cuenta se ha eliminado."
+msgstr "Esta cuenta se ha eliminado."
+
+msgid "Este año {0}"
+msgstr "Este año {0}"
+
+msgid ""
+"Este servidor exige la verificación en dos pasos: actívala en la web de tu "
+"servidor (Preferencias, Cuenta) y vuelve a intentarlo."
+msgstr ""
+"Este servidor exige la verificación en dos pasos: actívala en la web de tu "
+"servidor (Preferencias, Cuenta) y vuelve a intentarlo."
+
+msgid "Este servidor no admite reacciones a los anuncios."
+msgstr "Este servidor no admite reacciones a los anuncios."
+
+msgid ""
+"Este servidor no permite crear la cuenta desde la aplicación. Para usar la "
+"invitación, abra el enlace en el navegador, regístrese y después vuelva a "
+"iniciar sesión aquí."
+msgstr ""
+"Este servidor no permite crear la cuenta desde la aplicación. Para usar la "
+"invitación, abra el enlace en el navegador, regístrese y después vuelva a "
+"iniciar sesión aquí."
+
+msgid ""
+"Este servidor no permite crear la cuenta desde la aplicación. Para usar la "
+"invitación, abre el enlace en el navegador, regístrate y después vuelve a "
+"iniciar sesión aquí."
+msgstr ""
+"Este servidor no permite crear la cuenta desde la aplicación. Para usar la "
+"invitación, abre el enlace en el navegador, regístrate y después vuelve a "
+"iniciar sesión aquí."
+
+msgid "Esto se cambia en la web de tu servidor: Preferencias, Apariencia."
+msgstr "Esto se cambia en la web de tu servidor: Preferencias, Apariencia."
+
+msgid "Ganaste {0} seguidores nuevos."
+msgstr "Ganaste {0} seguidores nuevos."
+
+msgid "Gravedad"
+msgstr "Gravedad"
+
+msgid "Gravedad: {0}"
+msgstr "Gravedad: {0}"
+
+msgid "Guía de configuración: {0}"
+msgstr "Guía de configuración: {0}"
+
+msgid "Hashtags que más usaste: {0}."
+msgstr "Hashtags que más usaste: {0}."
+
+msgid "Ignorada"
+msgstr "Ignorada"
+
+msgid "Ignorada: {0}"
+msgstr "Ignorada: {0}"
+
+msgid "Impulsor"
+msgstr "Impulsor"
+
+msgid ""
+"La búsqueda necesita al menos una palabra que incluir (no basta con excluir "
+"palabras con un guion delante)."
+msgstr ""
+"La búsqueda necesita al menos una palabra que incluir (no basta con excluir "
+"palabras con un guion delante)."
+
+msgid ""
+"La colección ya tiene el máximo de {0} cuentas que permite tu servidor."
+msgstr ""
+"La colección ya tiene el máximo de {0} cuentas que permite tu servidor."
+
+msgid "La cuenta no está disponible ahora mismo en el servidor."
+msgstr "La cuenta no está disponible ahora mismo en el servidor."
+
+msgid "La descripción admite como máximo {0} caracteres."
+msgstr "La descripción admite como máximo {0} caracteres."
+
+msgid "Mostrar citas"
+msgstr "Mostrar citas"
+
+msgid "Mostrar citas en Inicio, Local y Federada de Mastodon:"
+msgstr "Mostrar citas en Inicio, Local y Federada de Mastodon:"
+
+msgid "Mostrar citas en los timelines de Inicio, Local y Federada"
+msgstr "Mostrar citas en los timelines de Inicio, Local y Federada"
+
+msgid "Mostrar impulsos en Inicio, Local y Federada de Mastodon:"
+msgstr "Mostrar impulsos en Inicio, Local y Federada de Mastodon:"
+
+msgid "Mostrar mensajes directos en Inicio"
+msgstr "Mostrar mensajes directos en Inicio"
+
+msgid "Mostrar mensajes directos en Inicio de Mastodon:"
+msgstr "Mostrar mensajes directos en Inicio de Mastodon:"
+
+msgid "Mostrar respuestas en Inicio, Local y Federada de Mastodon:"
+msgstr "Mostrar respuestas en Inicio, Local y Federada de Mastodon:"
+
+msgid ""
+"No hay resumen de {0} para tu cuenta: el servidor solo lo prepara para "
+"cuentas con suficiente actividad en el año, y únicamente durante la "
+"temporada del resumen."
+msgstr ""
+"No hay resumen de {0} para tu cuenta: el servidor solo lo prepara para "
+"cuentas con suficiente actividad en el año, y únicamente durante la "
+"temporada del resumen."
+
+msgid "No se ha añadido la cuenta: cuando esté resuelto, vuelve a añadirla."
+msgstr "No se ha añadido la cuenta: cuando esté resuelto, vuelve a añadirla."
+
+msgid "No se pudieron obtener las comprobaciones de salud: {0}"
+msgstr "No se pudieron obtener las comprobaciones de salud: {0}"
+
+msgid "No se pudieron obtener las comprobaciones de salud: {e}"
+msgstr "No se pudieron obtener las comprobaciones de salud: {e}"
+
+msgid "No se pudo consultar el resumen del año: {0}"
+msgstr "No se pudo consultar el resumen del año: {0}"
+
+msgid "No se pudo consultar el resumen del año: {e}"
+msgstr "No se pudo consultar el resumen del año: {e}"
+
+msgid "No se pudo descargar el resumen del año: {0}"
+msgstr "No se pudo descargar el resumen del año: {0}"
+
+msgid "No se pudo descargar el resumen del año: {e}"
+msgstr "No se pudo descargar el resumen del año: {e}"
+
+msgid "No se pudo generar el resumen del año: {0}"
+msgstr "No se pudo generar el resumen del año: {0}"
+
+msgid "No se pudo generar el resumen del año: {e}"
+msgstr "No se pudo generar el resumen del año: {e}"
+
+msgid "Observador"
+msgstr "Observador"
+
+msgid "Oráculo"
+msgstr "Oráculo"
+
+msgid ""
+"Por ejemplo mastodon.social. Se abrirá el navegador para autorizar. Si "
+"tienes un enlace de invitación (https://servidor/invite/...), puedes pegarlo"
+" aquí."
+msgstr ""
+"Por ejemplo mastodon.social. Se abrirá el navegador para autorizar. Si "
+"tienes un enlace de invitación (https://servidor/invite/...), puedes pegarlo"
+" aquí."
+
+msgid "Publicaste más que el {0} % de las cuentas de tu servidor."
+msgstr "Publicaste más que el {0} % de las cuentas de tu servidor."
+
+msgid "Publicaste {0} veces durante el año."
+msgstr "Publicaste {0} veces durante el año."
+
+msgid "Resumen de {0} en Mastodon"
+msgstr "Resumen de {0} en Mastodon"
+
+msgid "Resumen de {0} pedido al servidor. Te avisaré cuando esté listo."
+msgstr "Resumen de {0} pedido al servidor. Te avisaré cuando esté listo."
+
+msgid "Resumen del año"
+msgstr "Resumen del año"
+
+msgid "Resumen del año..."
+msgstr "Resumen del año..."
+
+msgid "Salud del servidor"
+msgstr "Salud del servidor"
+
+msgid "Salud del servidor..."
+msgstr "Salud del servidor..."
+
+msgid ""
+"Se ha abierto el navegador para crear su cuenta con la invitación. Cuando "
+"termine el registro y autorice la aplicación, copie el código y péguelo en "
+"el paso 2."
+msgstr ""
+"Se ha abierto el navegador para crear su cuenta con la invitación. Cuando "
+"termine el registro y autorice la aplicación, copie el código y péguelo en "
+"el paso 2."
+
+msgid ""
+"Se ha abierto el navegador para crear una cuenta nueva. Cuando termine el "
+"registro y autorice la aplicación, copie el código y péguelo en el paso 2."
+msgstr ""
+"Se ha abierto el navegador para crear una cuenta nueva. Cuando termine el "
+"registro y autorice la aplicación, copie el código y péguelo en el paso 2."
+
+msgid ""
+"Se ha abierto el navegador web para que autorice los permisos de la "
+"aplicación. Tras aceptar, copie el código y péguelo en el paso 2. Si aún no "
+"tiene cuenta, use el botón Crear una cuenta nueva en esta instancia."
+msgstr ""
+"Se ha abierto el navegador web para que autorice los permisos de la "
+"aplicación. Tras aceptar, copie el código y péguelo en el paso 2. Si aún no "
+"tiene cuenta, use el botón Crear una cuenta nueva en esta instancia."
+
+msgid ""
+"Si lo desactivas, en Inicio, Local y Federada no se mostrarán las "
+"publicaciones que citan a otra."
+msgstr ""
+"Si lo desactivas, en Inicio, Local y Federada no se mostrarán las "
+"publicaciones que citan a otra."
+
+msgid ""
+"Si lo desactivas, los mensajes directos solo aparecen en su buffer de "
+"Directos y no en Inicio. Con Mastodon 5.0 o superior estas opciones se "
+"aplican en el propio servidor y cada carga llega completa."
+msgstr ""
+"Si lo desactivas, los mensajes directos solo aparecen en su buffer de "
+"Directos y no en Inicio. Con Mastodon 5.0 o superior estas opciones se "
+"aplican en el propio servidor y cada carga llega completa."
+
+msgid "Sin gravedad"
+msgstr "Sin gravedad"
+
+msgid ""
+"Tu cuenta aún no está confirmada: abre el enlace del correo que te ha "
+"enviado el servidor para confirmarla."
+msgstr ""
+"Tu cuenta aún no está confirmada: abre el enlace del correo que te ha "
+"enviado el servidor para confirmarla."
+
+msgid ""
+"Tu cuenta está pendiente de que la aprueben los administradores del "
+"servidor. Normalmente recibirás un correo cuando la aprueben."
+msgstr ""
+"Tu cuenta está pendiente de que la aprueben los administradores del "
+"servidor. Normalmente recibirás un correo cuando la aprueben."
+
+msgid ""
+"Tu informe anual de Mastodon: publicaciones, seguidores nuevos, hashtags y "
+"cuentas con las que más interactuaste (si tu servidor lo ofrece)"
+msgstr ""
+"Tu informe anual de Mastodon: publicaciones, seguidores nuevos, hashtags y "
+"cuentas con las que más interactuaste (si tu servidor lo ofrece)"
+
+msgid "Tu línea de Inicio (preferencias de tu cuenta en el servidor):"
+msgstr "Tu línea de Inicio (preferencias de tu cuenta en el servidor):"
+
+msgid "Tu mes más activo fue {0}, con {1} publicaciones."
+msgstr "Tu mes más activo fue {0}, con {1} publicaciones."
+
+msgid "Tu perfil del año: {0}."
+msgstr "Tu perfil del año: {0}."
+
+msgid "Tu publicación con más favoritos ({0} favoritos): {1}"
+msgstr "Tu publicación con más favoritos ({0} favoritos): {1}"
+
+msgid "Tu publicación con más respuestas ({0} respuestas): {1}"
+msgstr "Tu publicación con más respuestas ({0} respuestas): {1}"
+
+msgid "Tu publicación más impulsada ({0} impulsos): {1}"
+msgstr "Tu publicación más impulsada ({0} impulsos): {1}"
+
+msgid ""
+"Tu resumen de {0} aún no está preparado. ¿Quieres pedir al servidor que lo "
+"genere? Puede tardar unos minutos; te avisaré cuando esté listo."
+msgstr ""
+"Tu resumen de {0} aún no está preparado. ¿Quieres pedir al servidor que lo "
+"genere? Puede tardar unos minutos; te avisaré cuando esté listo."
+
+msgid "Tu resumen de {0} en Mastodon."
+msgstr "Tu resumen de {0} en Mastodon."
+
+msgid ""
+"Tu resumen de {0} ya está listo. Ábrelo desde Mastodon, Resumen del año, "
+"cuando cierres la ventana actual."
+msgstr ""
+"Tu resumen de {0} ya está listo. Ábrelo desde Mastodon, Resumen del año, "
+"cuando cierres la ventana actual."
+
+msgid ""
+"Tu servidor está preparando el resumen de {0}. Te avisaré cuando esté listo."
+msgstr ""
+"Tu servidor está preparando el resumen de {0}. Te avisaré cuando esté listo."
+
+msgid "Tu servidor no ofrece el resumen del año."
+msgstr "Tu servidor no ofrece el resumen del año."
+
+msgid ""
+"Tu servidor no ofrece las comprobaciones de salud (requiere Mastodon 5.0 y "
+"permisos de administración)."
+msgstr ""
+"Tu servidor no ofrece las comprobaciones de salud (requiere Mastodon 5.0 y "
+"permisos de administración)."
+
+msgid "Tu servidor permite como máximo {0} cuentas por colección."
+msgstr "Tu servidor permite como máximo {0} cuentas por colección."
+
+msgid ""
+"Tu servidor sigue preparando el resumen de {0}. Vuelve a abrir «Resumen del "
+"año» dentro de unos minutos."
+msgstr ""
+"Tu servidor sigue preparando el resumen de {0}. Vuelve a abrir «Resumen del "
+"año» dentro de unos minutos."
+
+msgid "Tus impulsos en Inicio: {0}"
+msgstr "Tus impulsos en Inicio: {0}"
+
+msgid "Tus publicaciones en Inicio: {0}"
+msgstr "Tus publicaciones en Inicio: {0}"
+
+msgid "Ver el _detalle"
+msgstr "Ver el _detalle"
+
+msgid "[Notificación]"
+msgstr "[Notificación]"
+
+msgid "_Abrir la guía de configuración"
+msgstr "_Abrir la guía de configuración"
+
+msgid "_Resumen del año…"
+msgstr "_Resumen del año…"
+
+msgid "_Salud del servidor…"
+msgstr "_Salud del servidor…"
+
+msgid "abril"
+msgstr "abril"
+
+msgid "agosto"
+msgstr "agosto"
+
+msgid "al menos una de cada diez de tus publicaciones llevaba encuesta."
+msgstr "al menos una de cada diez de tus publicaciones llevaba encuesta."
+
+msgid "con avisos"
+msgstr "con avisos"
+
+msgid "con guía de configuración"
+msgstr "con guía de configuración"
+
+msgid "con problemas"
+msgstr "con problemas"
+
+msgid "correcta"
+msgstr "correcta"
+
+msgid "diciembre"
+msgstr "diciembre"
+
+msgid "enero"
+msgstr "enero"
+
+msgid "estado: {0}"
+msgstr "estado: {0}"
+
+msgid "febrero"
+msgstr "febrero"
+
+msgid "ignorada"
+msgstr "ignorada"
+
+msgid "impulsaste más del doble de lo que publicaste por tu cuenta."
+msgstr "impulsaste más del doble de lo que publicaste por tu cuenta."
+
+msgid "julio"
+msgstr "julio"
+
+msgid "junio"
+msgstr "junio"
+
+msgid "marzo"
+msgstr "marzo"
+
+msgid "mayo"
+msgstr "mayo"
+
+msgid "noviembre"
+msgstr "noviembre"
+
+msgid "octubre"
+msgstr "octubre"
+
+msgid "ocultas"
+msgstr "ocultas"
+
+msgid "ocultos"
+msgstr "ocultos"
+
+msgid "publicaste sobre todo contenido propio, más que respuestas e impulsos."
+msgstr ""
+"publicaste sobre todo contenido propio, más que respuestas e impulsos."
+
+msgid "publicaste, respondiste e impulsaste menos que la media del año."
+msgstr "publicaste, respondiste e impulsaste menos que la media del año."
+
+msgid "respondiste más del doble de lo que publicaste por tu cuenta."
+msgstr "respondiste más del doble de lo que publicaste por tu cuenta."
+
+msgid "se muestran"
+msgstr "se muestran"
+
+msgid "septiembre"
+msgstr "septiembre"
+
+msgid "{0} veces"
+msgstr "{0} veces"
+
+msgid "{n} comprobaciones"
+msgstr "{n} comprobaciones"

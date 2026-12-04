@@ -191,6 +191,7 @@ class _CuentasMixin:
             # CAPACIDADES completas de la instancia (auditoría A10): versión, límites de
             # adjuntos y encuestas y traducción, para validar antes de subir/publicar.
             try:
+                from app.services.mastodon.mastodon_colecciones import limites_de_configuracion
                 statuses = conf.get("statuses") or {}
                 media_cfg = conf.get("media_attachments") or {}
                 polls = conf.get("polls") or {}
@@ -218,6 +219,8 @@ class _CuentasMixin:
                     # 4.5+: qué cronologías públicas deja ver la instancia ("public",
                     # "authenticated" o "disabled"), para no ofrecer buffers que no cargan.
                     "timelines_access": dict(conf.get("timelines_access") or {}),
+                    # 5.0+: límites de las colecciones que fija la instancia (si no, los de siempre).
+                    "colecciones": limites_de_configuracion(conf),
                 }
                 if not hasattr(self, "_caps_cache"):
                     self._caps_cache = {}
@@ -289,7 +292,10 @@ class _CuentasMixin:
     def _obtener_me_id(self, account_id: int, client) -> int:
         """Devuelve (cacheado) el id de usuario propio de la cuenta."""
         if account_id not in self._me_ids:
-            me = client.account_verify_credentials()
+            # Mastodon 5.0: si la cuenta ha dejado de ser funcional (suspendida, pendiente...),
+            # el error dice el motivo en vez de un 403 genérico.
+            from .mastodon_estado_cuenta import verificar_credenciales
+            me = verificar_credenciales(client, self._peticion_directa)
             self._me_ids[account_id] = me["id"]
         return self._me_ids[account_id]
 
@@ -304,6 +310,18 @@ class _CuentasMixin:
         """
         Registra la aplicación en la instancia y devuelve (client_id, client_secret, auth_url).
         """
+        alta = self.preparar_alta_cuenta(instance_url, scopes=scopes)
+        return alta["client_id"], alta["client_secret"], alta["auth_url"]
+
+    def preparar_alta_cuenta(self, instance_url: str, scopes: List[str] = ["read", "write", "follow"],
+                             invite_code: Optional[str] = None) -> Dict[str, Any]:
+        """Registra la aplicación y prepara las URL de autorización. Devuelve un diccionario con
+        client_id, client_secret, auth_url (iniciar sesión) y auth_url_crear (crear una cuenta
+        nueva, Mastodon 5.0: prompt=create y, si hay invitación, invite_code; None si la instancia
+        no lo anuncia en prompt_values_supported o la consulta falla). Si ya hay una cuenta de esa
+        instancia y admite prompt=login, la URL de inicio de sesión pide entrar de nuevo para
+        poder elegir otra cuenta. En servidores anteriores, auth_url es la de siempre."""
+        from .mastodon_estado_cuenta import prompts_soportados, url_con_parametros
         base_url = self._limpiar_url(instance_url)
         try:
             log.info(f"Registrando aplicación en la instancia: {base_url}")
@@ -312,15 +330,34 @@ class _CuentasMixin:
                 scopes=scopes,
                 api_base_url=base_url
             )
-            
+
             # Instanciar cliente temporal para obtener la URL de login
             client = Mastodon(client_id=client_id, client_secret=client_secret, api_base_url=base_url)
             auth_url = client.auth_request_url(scopes=scopes)
-            
-            return client_id, client_secret, auth_url
+            prompts = prompts_soportados(client)
+            auth_url_crear = None
+            if "create" in prompts:
+                auth_url_crear = url_con_parametros(
+                    auth_url, {"prompt": "create", "invite_code": invite_code})
+            if "login" in prompts and self._hay_cuenta_de_instancia(base_url):
+                auth_url = url_con_parametros(auth_url, {"prompt": "login"})
+
+            return {"client_id": client_id, "client_secret": client_secret,
+                    "auth_url": auth_url, "auth_url_crear": auth_url_crear}
         except Exception as e:
             log.error(f"Error al registrar la aplicación en {base_url}: {e}")
             raise MastodonServiceError(f"No se pudo conectar con la instancia {instance_url}: {e}")
+
+    @staticmethod
+    def _hay_cuenta_de_instancia(base_url: str) -> bool:
+        """True si ya hay alguna cuenta de Mastodon guardada en esa instancia (por su nombre
+        @usuario@servidor). Ante cualquier fallo, False (se usa el flujo de siempre)."""
+        servidor = base_url.split("://", 1)[-1].strip("/").lower()
+        try:
+            filas = db.query("SELECT name FROM accounts WHERE service_id = 'mastodon'")
+        except Exception:
+            return False
+        return any(str(f[0] or "").lower().endswith("@" + servidor) for f in filas)
 
     def completar_inicio_sesion(
         self,
@@ -345,8 +382,13 @@ class _CuentasMixin:
             # Obtener el token de acceso
             access_token = client.log_in(code=auth_code, scopes=scopes)
             
-            # Verificar credenciales y obtener información del perfil
-            profile = client.account_verify_credentials()
+            # Verificar credenciales y obtener información del perfil. Mastodon 5.0: si la
+            # cuenta NO es funcional (correo sin confirmar, pendiente de aprobación,
+            # suspendida...), se lanza CuentaNoFuncionalError con el motivo y la cuenta NO se
+            # guarda: no serviría para nada (todo respondería 403) y, cuando se resuelva, el
+            # usuario la añade de nuevo. Servidores anteriores: el mismo error de siempre.
+            from .mastodon_estado_cuenta import verificar_credenciales
+            profile = verificar_credenciales(client, self._peticion_directa)
             username_completo = f"@{profile['username']}@{base_url.replace('https://', '')}"
             
             # 1. Guardar la cuenta en base de datos (id de forma atómica). La posición se
@@ -369,6 +411,12 @@ class _CuentasMixin:
                 "profile": profile
             }
         except Exception as e:
+            from .mastodon_estado_cuenta import CuentaNoFuncionalError
+            if isinstance(e, CuentaNoFuncionalError):
+                log.warning(f"Inicio de sesión en {base_url}: cuenta no funcional ({e.codigo or '?'})")
+                raise CuentaNoFuncionalError(
+                    e.motivo + " " + _("No se ha añadido la cuenta: cuando esté resuelto, "
+                                       "vuelve a añadirla."), e.codigo) from None
             log.error(f"Error al completar login de Mastodon: {e}")
             raise MastodonServiceError(f"Código de autenticación inválido o error de servidor: {e}")
 

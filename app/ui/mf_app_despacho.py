@@ -198,8 +198,9 @@ class _Mf_app_despacho:
         filtros = ContentFilterEngine.cargar("mastodon")
         clientes_ignorados = set(config.get("mastodon", "ignored_clients", []))
         _filtrar_br = self.active_timeline_type in ("home", "local", "public")
-        _show_boosts = config.get("mastodon", "show_boosts", True)
-        _show_replies = config.get("mastodon", "show_replies", True)
+        from app.services.mastodon.filtro_todos import ocultos as _ocultos_todos, se_oculta as _se_oculta
+        _ocultar_todos = _ocultos_todos()
+        _filtrar_br = _filtrar_br and any(_ocultar_todos.values())
         mostrar_usuario = config.get("accessibility", "show_screen_names", False)
         ocultar_emojis = config.get("accessibility", "hide_emojis", False)
         ocultar_emojis_nombres = config.get("accessibility", "hide_emojis_names", False)
@@ -222,11 +223,8 @@ class _Mf_app_despacho:
                 continue
             if application and application in clientes_ignorados:
                 continue
-            if _filtrar_br:
-                if not _show_boosts and reblog_by_name:
-                    continue
-                if not _show_replies and in_reply_to_id:
-                    continue
+            if _filtrar_br and _se_oculta(_ocultar_todos, reblog_by_name, in_reply_to_id, quote_json, vis):
+                continue
             if filtros:
                 autor_filtro = f"{author or ''} {author_username or ''} {reblog_by_name or ''}"
                 if ContentFilterEngine.evaluar("mastodon", text or "", autor_filtro, filtros)["hide"]:

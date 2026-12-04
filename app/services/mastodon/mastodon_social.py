@@ -15,6 +15,20 @@ log = logging.getLogger(__name__)
 
 from app.services.mastodon.mastodon_estado_cuenta import describir_estado_cuenta, campos_de_perfil  # noqa: E402
 
+def _codigo_http(error) -> int:
+    """Código HTTP de un MastodonAPIError (sus args son: texto, código, motivo, detalle), o 0."""
+    for a in getattr(error, "args", ()) or ():
+        if isinstance(a, int) and 100 <= a <= 599:
+            return a
+    return 0
+
+
+def busqueda_con_terminos(consulta: str) -> bool:
+    """True si la búsqueda tiene al menos un término que INCLUIR. Mastodon 5.0 rechaza (400) las
+    consultas vacías o hechas solo de exclusiones (-palabra); se avisa antes de enviarlas."""
+    return any(t and not t.startswith("-") for t in (consulta or "").split())
+
+
 class _SocialMixin:
     def _account_a_dict(self, c) -> Dict[str, Any]:
         from app.core.html_utils import html_a_texto
@@ -257,9 +271,15 @@ class _SocialMixin:
             if t.startswith("#"):
                 statuses = client.timeline_hashtag(t.lstrip("#"), limit=40)
             else:
+                if not busqueda_con_terminos(t):
+                    raise MastodonServiceError(_("La búsqueda necesita al menos una palabra que incluir "
+                                                 "(no basta con excluir palabras con un guion delante)."))
                 try:
                     statuses = client.search_v2(t, result_type="statuses").get("statuses", [])
-                except Exception:
+                except Exception as e:
+                    # Un 400 (Mastodon 5.0: consulta sin términos válidos) fallaría igual en v1.
+                    if _codigo_http(e) == 400:
+                        raise MastodonServiceError(_("El servidor no acepta esa búsqueda. Prueba con otras palabras.")) from e
                     statuses = client.search(t, result_type="statuses").get("statuses", [])
             n = 0
             with db.transaccion() as _conn:
@@ -552,6 +572,9 @@ class _SocialMixin:
                     "texto": html_a_texto(a.get("content") or ""),
                     "fecha": str(a.get("published_at") or a.get("starts_at") or ""),
                     "leido": bool(a.get("read")),
+                    # Mastodon 5.0 permite al servidor desactivar las reacciones a anuncios.
+                    # Sin el campo (servidores anteriores) se pueden usar, como siempre.
+                    "reacciones": a.get("reactions_allowed", True) is not False,
                 })
             return anuncios
         task_manager.start_task(_bg, callback=callback, pass_context=True)
@@ -573,10 +596,15 @@ class _SocialMixin:
             nombre = (emoji or "").strip().strip(":")
             if not nombre:
                 raise MastodonServiceError("Indica un emoji.")
-            if añadir:
-                client.announcement_reaction_create(announcement_id, nombre)
-            else:
-                client.announcement_reaction_delete(announcement_id, nombre)
+            try:
+                if añadir:
+                    client.announcement_reaction_create(announcement_id, nombre)
+                else:
+                    client.announcement_reaction_delete(announcement_id, nombre)
+            except Exception as e:
+                if _codigo_http(e) == 400:
+                    raise MastodonServiceError(_("Este servidor no admite reacciones a los anuncios.")) from e
+                raise
             return True
         task_manager.start_task(_bg, callback=callback, success_sound="ready",
                                 error_sound="error", pass_context=True)

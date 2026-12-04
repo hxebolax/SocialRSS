@@ -593,7 +593,9 @@ class OAuthWizardDialog(wx.Dialog):
         self.client_id = None
         self.client_secret = None
         self.instance_url = None
-        
+        # Mastodon 5.0: URL para crear una cuenta nueva (prompt=create); None si no se admite.
+        self._auth_url_crear = None
+
         self._init_ui()
         self.CenterOnParent()
 
@@ -606,7 +608,8 @@ class OAuthWizardDialog(wx.Dialog):
             self,
             value="mastodon.social",
             name=_("Dirección del servidor"),
-            ayuda_texto=_("Dirección web del servidor Mastodon donde tiene su cuenta de usuario.")
+            ayuda_texto=_("Dirección web del servidor Mastodon donde tiene su cuenta de usuario. "
+                          "Si tiene un enlace de invitación (https://servidor/invite/...), puede pegarlo aquí.")
         )
         sizer.Add(self.txt_instance, 0, wx.EXPAND | wx.ALL, 5)
 
@@ -626,6 +629,17 @@ class OAuthWizardDialog(wx.Dialog):
         self.btn_auth_link = wx.Button(self, label=_("&Registrar App y Obtener Código"), name=_("Generar enlace de autorización"))
         self.btn_auth_link.Bind(wx.EVT_BUTTON, self._on_obtener_codigo)
         sizer.Add(self.btn_auth_link, 0, wx.ALL, 5)
+
+        # Mastodon 5.0: crear la cuenta desde la propia autorización. Oculto hasta saber, tras el
+        # paso 1, que la instancia lo admite (así el lector no encuentra un botón inútil).
+        self.btn_crear = wx.Button(self, label=_("Crear una cuenta &nueva en esta instancia"),
+                                   name=_("Crear una cuenta nueva en esta instancia"))
+        self.btn_crear.SetToolTip(_(
+            "Abre el navegador en la página de registro de la instancia. Cuando termine de "
+            "registrarse y autorice la aplicación, pegue el código en el paso 2."))
+        self.btn_crear.Bind(wx.EVT_BUTTON, self._on_crear_cuenta)
+        self.btn_crear.Hide()
+        sizer.Add(self.btn_crear, 0, wx.ALL, 5)
         
         sizer.Add(wx.StaticLine(self), 0, wx.EXPAND | wx.ALL, 10)
         
@@ -651,7 +665,9 @@ class OAuthWizardDialog(wx.Dialog):
         self.SetSizer(sizer)
 
     def _on_obtener_codigo(self, event):
-        self.instance_url = self.txt_instance.GetValue().strip()
+        from app.services.mastodon.mastodon_estado_cuenta import analizar_instancia_o_invitacion
+        # Se admite pegar un enlace de invitación: se separan el servidor y el código.
+        self.instance_url, invitacion = analizar_instancia_o_invitacion(self.txt_instance.GetValue())
         if not self.instance_url:
             return
             
@@ -663,19 +679,53 @@ class OAuthWizardDialog(wx.Dialog):
             self._scopes += ["admin:read", "admin:write"]
 
         def _bg_register(ctx):
-            return mastodon_service.registrar_aplicacion(self.instance_url, scopes=self._scopes)
-            
+            return mastodon_service.preparar_alta_cuenta(
+                self.instance_url, scopes=self._scopes, invite_code=invitacion)
+
         def _finish(res, err):
             if err:
                 notificar(f"Error de conexión: {err}")
             else:
-                self.client_id, self.client_secret, auth_url = res
-                abrir_url(auth_url)
-                speak(_("Se ha abierto el navegador web para que autorice los permisos de la aplicación. Tras aceptar, copie el código y péguelo en el paso 2."), interrupt=True)
+                self.client_id, self.client_secret = res["client_id"], res["client_secret"]
+                self._auth_url_crear = res.get("auth_url_crear")
+                try:
+                    self.btn_crear.Show(bool(self._auth_url_crear))
+                    self.Layout()
+                except RuntimeError:
+                    return  # el diálogo se cerró mientras se registraba la aplicación
+                if invitacion and self._auth_url_crear:
+                    # Con enlace de invitación se va directamente al registro.
+                    abrir_url(self._auth_url_crear)
+                    notificar(_("Se ha abierto el navegador para crear su cuenta con la invitación. "
+                                "Cuando termine el registro y autorice la aplicación, copie el código "
+                                "y péguelo en el paso 2."))
+                else:
+                    abrir_url(res["auth_url"])
+                    if invitacion:
+                        notificar(_("Este servidor no permite crear la cuenta desde la aplicación. Para "
+                                    "usar la invitación, abra el enlace en el navegador, regístrese y "
+                                    "después vuelva a iniciar sesión aquí."))
+                    elif self._auth_url_crear:
+                        speak(_("Se ha abierto el navegador web para que autorice los permisos de la "
+                                "aplicación. Tras aceptar, copie el código y péguelo en el paso 2. Si aún "
+                                "no tiene cuenta, use el botón Crear una cuenta nueva en esta instancia."),
+                              interrupt=True)
+                    else:
+                        speak(_("Se ha abierto el navegador web para que autorice los permisos de la aplicación. Tras aceptar, copie el código y péguelo en el paso 2."), interrupt=True)
                 # Enfocar el campo del código
                 self.txt_auth_code.SetFocus()
                 
         task_manager.start_task(_bg_register, callback=_finish, pass_context=True)
+
+    def _on_crear_cuenta(self, event):
+        """Mastodon 5.0: abre la autorización con prompt=create (registro en la instancia). El
+        código que da al terminar se pega en el paso 2, igual que al iniciar sesión."""
+        if not self._auth_url_crear:
+            return
+        abrir_url(self._auth_url_crear)
+        speak(_("Se ha abierto el navegador para crear una cuenta nueva. Cuando termine el registro "
+                "y autorice la aplicación, copie el código y péguelo en el paso 2."), interrupt=True)
+        self.txt_auth_code.SetFocus()
 
     def _on_completar_login(self, event):
         code = self.txt_auth_code.GetValue().strip()
@@ -695,7 +745,12 @@ class OAuthWizardDialog(wx.Dialog):
             )
             
         def _finish(res, err):
-            if err:
+            from app.services.mastodon.mastodon_estado_cuenta import es_cuenta_no_funcional
+            if err and es_cuenta_no_funcional(err):
+                # Mastodon 5.0: el servidor explica por qué la cuenta no se puede usar todavía.
+                notificar(str(err))
+                self.txt_auth_code.SetValue("")
+            elif err:
                 notificar(f"Error al iniciar sesión: {err}")
             else:
                 notificar(_("Inicio de sesión completado con éxito. Bienvenido: ") + res["username"])

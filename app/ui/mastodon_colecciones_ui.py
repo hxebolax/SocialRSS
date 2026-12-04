@@ -30,20 +30,23 @@ def _estado_item(estado: str) -> str:
 class ColeccionFormDialog(wx.Dialog):
     """Crear o editar una colección."""
 
-    def __init__(self, parent, datos=None):
+    def __init__(self, parent, datos=None, limites=None):
         datos = datos or {}
+        limites = limites or {}
+        max_nombre = limites.get("max_nombre") or MAX_NOMBRE
+        max_desc = limites.get("max_descripcion") or MAX_DESCRIPCION
         titulo = _("Editar colección") if datos.get("id") else _("Nueva colección")
         super().__init__(parent, title=titulo, size=(480, 460), style=wx.DEFAULT_DIALOG_STYLE,
                          name=titulo)
         s = wx.BoxSizer(wx.VERTICAL)
-        s.Add(wx.StaticText(self, label=_("Nombre (máximo {0} caracteres):").format(MAX_NOMBRE)), 0, wx.ALL, 5)
+        s.Add(wx.StaticText(self, label=_("Nombre (máximo {0} caracteres):").format(max_nombre)), 0, wx.ALL, 5)
         self.txt_nombre = AccessibleTextCtrl(self, value=datos.get("name", ""), name=_("Nombre de la colección"))
-        self.txt_nombre.SetMaxLength(MAX_NOMBRE)
+        self.txt_nombre.SetMaxLength(max_nombre)
         s.Add(self.txt_nombre, 0, wx.EXPAND | wx.ALL, 5)
-        s.Add(wx.StaticText(self, label=_("Descripción (máximo {0} caracteres):").format(MAX_DESCRIPCION)), 0, wx.ALL, 5)
+        s.Add(wx.StaticText(self, label=_("Descripción (máximo {0} caracteres):").format(max_desc)), 0, wx.ALL, 5)
         self.txt_desc = AccessibleTextCtrl(self, value=datos.get("description", ""), style=wx.TE_MULTILINE,
                                            size=(-1, 60), name=_("Descripción de la colección"))
-        self.txt_desc.SetMaxLength(MAX_DESCRIPCION)
+        self.txt_desc.SetMaxLength(max_desc)
         s.Add(self.txt_desc, 0, wx.EXPAND | wx.ALL, 5)
         s.Add(wx.StaticText(self, label=_("Idioma (código, p. ej. es):")), 0, wx.ALL, 5)
         self.txt_idioma = AccessibleTextCtrl(self, value=datos.get("language", "") or "es",
@@ -317,7 +320,7 @@ class ColeccionesDialog(wx.Dialog):
             abrir_url(c["url"])
 
     def _on_nueva(self, event):
-        dlg = ColeccionFormDialog(self)
+        dlg = ColeccionFormDialog(self, limites=mastodon_service.limites_colecciones(self.account_id))
         if dlg.ShowModal() != wx.ID_OK:
             dlg.Destroy()
             return
@@ -338,7 +341,7 @@ class ColeccionesDialog(wx.Dialog):
         idx, c = self._seleccionada()
         if not c:
             return
-        dlg = ColeccionFormDialog(self, c)
+        dlg = ColeccionFormDialog(self, c, limites=mastodon_service.limites_colecciones(self.account_id))
         if dlg.ShowModal() != wx.ID_OK:
             dlg.Destroy()
             return

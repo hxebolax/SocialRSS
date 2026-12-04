@@ -533,7 +533,9 @@ class _PerfilMixin:
                 return fsrv.evaluar_raw(st, account_id, "notifications", me_id=_me) if st else \
                     {"accion": None, "titulos": [], "titulos_media": []}
             try:
-                res = client.grouped_notifications(limit=40, expand_accounts="full")
+                from app.services.mastodon import notif_respaldo
+                res = client.grouped_notifications(limit=40, expand_accounts="full",
+                                                   **notif_respaldo.parametros(self.version_api(account_id)))
                 grupos = res.get("notification_groups", []) if isinstance(res, dict) else []
                 cuentas = {}
                 for a in (res.get("accounts", []) if isinstance(res, dict) else []):
@@ -556,6 +558,8 @@ class _PerfilMixin:
                         continue
                     if extracto and fsrv.oculta_texto(_ev):
                         extracto = fsrv.texto_filtrado(_ev)
+                    if not extracto:
+                        extracto = notif_respaldo.texto(notif_respaldo.extraer(g))
                     grupos_out.append({
                         "group_key": g.get("group_key") or "",
                         "tipo": g.get("type", ""),
@@ -629,6 +633,10 @@ class _PerfilMixin:
         def _bg(ctx):
             client = self.obtener_cliente(account_id)
             try:
+                if "for_bots" in opciones:
+                    # for_bots (cuentas automatizadas) no lo envuelve Mastodon.py: petición directa.
+                    return dict(self._peticion_directa(client, "PATCH", "/api/v2/notifications/policy",
+                                                       dict(opciones)) or {})
                 return dict(client.update_notifications_policy(**opciones) or {})
             except Exception as e:
                 raise MastodonServiceError("No se pudo actualizar la política: {0}".format(e)) from e

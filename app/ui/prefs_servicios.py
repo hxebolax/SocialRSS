@@ -146,6 +146,16 @@ class _PrefServiciosMixin:
         self.cb_show_replies.SetToolTip(_("Si lo desactivas, en Inicio, Local y Federada no se mostraran las publicaciones que son una respuesta a otra."))
         sizer.Add(self.cb_show_replies, 0, wx.ALL, 10)
 
+        self.cb_show_quotes = wx.CheckBox(panel, label=_("Mostrar citas en los timelines de Inicio, Local y Federada"), name=_("Mostrar citas"))
+        self.cb_show_quotes.SetValue(config.get("mastodon", "show_quotes", True))
+        self.cb_show_quotes.SetToolTip(_("Si lo desactivas, en Inicio, Local y Federada no se mostrarán las publicaciones que citan a otra."))
+        sizer.Add(self.cb_show_quotes, 0, wx.ALL, 10)
+
+        self.cb_show_direct_home = wx.CheckBox(panel, label=_("Mostrar mensajes directos en Inicio"), name=_("Mostrar mensajes directos en Inicio"))
+        self.cb_show_direct_home.SetValue(config.get("mastodon", "show_direct_home", True))
+        self.cb_show_direct_home.SetToolTip(_("Si lo desactivas, los mensajes directos solo aparecen en su buffer de Directos y no en Inicio. Con Mastodon 5.0 o superior estas opciones se aplican en el propio servidor y cada carga llega completa."))
+        sizer.Add(self.cb_show_direct_home, 0, wx.ALL, 10)
+
         # ===================== OTRAS OPCIONES =====================
         _encabezado(_("Otras opciones"))
 

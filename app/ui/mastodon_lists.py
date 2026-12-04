@@ -581,6 +581,8 @@ class PoliticaNotificacionesDialog(wx.Dialog):
         ("for_new_accounts", _("Cuentas creadas recientemente")),
         ("for_private_mentions", _("Menciones privadas no solicitadas")),
         ("for_limited_accounts", _("Cuentas moderadas (limitadas)")),
+        # Solo si el servidor lo devuelve en la política (se oculta si no).
+        ("for_bots", _("Cuentas automatizadas (bots)")),
     ]
     # (valor de la API, etiqueta visible)
     VALORES = [("accept", _("Aceptar")), ("filter", _("Filtrar")), ("drop", _("Descartar"))]
@@ -595,8 +597,10 @@ class PoliticaNotificacionesDialog(wx.Dialog):
               0, wx.ALL, 8)
         etiquetas = [v[1] for v in self.VALORES]
         rejilla = wx.FlexGridSizer(cols=2, vgap=6, hgap=10)
+        self.etiquetas = {}
         for clave, etiqueta in self.CATEGORIAS:
-            rejilla.Add(wx.StaticText(self, label=etiqueta + ":"), 0, wx.ALIGN_CENTER_VERTICAL)
+            self.etiquetas[clave] = wx.StaticText(self, label=etiqueta + ":")
+            rejilla.Add(self.etiquetas[clave], 0, wx.ALIGN_CENTER_VERTICAL)
             ch = wx.Choice(self, choices=etiquetas, name=etiqueta)
             ch.SetSelection(0)
             self.choices[clave] = ch
@@ -609,6 +613,9 @@ class PoliticaNotificacionesDialog(wx.Dialog):
         btns.Add(b_ok, 0, wx.ALL, 5)
         btns.Add(wx.Button(self, wx.ID_CANCEL, _("&Cancelar")), 0, wx.ALL, 5)
         s.Add(btns, 0, wx.ALIGN_RIGHT | wx.ALL, 5)
+        # for_bots se muestra solo si el servidor lo trae (se decide al cargar).
+        self.etiquetas["for_bots"].Hide()
+        self.choices["for_bots"].Hide()
         self.SetSizerAndFit(s)
         self.CenterOnParent()
         self._cargar()
@@ -618,6 +625,12 @@ class PoliticaNotificacionesDialog(wx.Dialog):
             if err:
                 speak(_("No se pudo cargar la política: {0}").format(err), interrupt=True)
                 return
+            if not self:
+                return
+            if "for_bots" in (res or {}):
+                self.etiquetas["for_bots"].Show()
+                self.choices["for_bots"].Show()
+                self.Fit()
             valores = [v[0] for v in self.VALORES]
             for clave, ch in self.choices.items():
                 actual = (res or {}).get(clave, "accept")
@@ -628,7 +641,7 @@ class PoliticaNotificacionesDialog(wx.Dialog):
 
     def _on_guardar(self, event):
         valores = [v[0] for v in self.VALORES]
-        opciones = {clave: valores[ch.GetSelection()] for clave, ch in self.choices.items()}
+        opciones = {clave: valores[ch.GetSelection()] for clave, ch in self.choices.items() if ch.IsShown()}
 
         def _fin(res, err):
             if err:

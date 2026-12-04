@@ -61,6 +61,9 @@ class DialogoAnuncios(DialogoLista):
         a = self._actual()
         if not a:
             return
+        if not a.get("reacciones", True):
+            notificar(_("Este servidor no admite reacciones a los anuncios."))
+            return
         d = DialogoBase(self, _("Reaccionar al anuncio") if anadir else _("Quitar mi reacción"), _("_Aceptar"))
         emoji = d.campo(_("_Emoji (o :atajo:):"), Gtk.Entry(activates_default=True))
         d.set_focus(emoji)
@@ -130,5 +133,12 @@ def info_instancia(padre, account_id: int):
                     s=x["semana"], p=x["publicaciones"], r=x["registros"], a=x["activos"]) for x in d["actividad"]]
         if d.get("terminos"):
             lineas += ["", _("Términos del servicio:"), d["terminos"]]
-        texto_en_dialogo(padre, _("Información de la instancia"), "\n".join(lineas) or _("Sin información"))
+        texto = "\n".join(lineas) or _("Sin información")
+
+        # Mastodon 5.0: tus preferencias de Inicio (impulsos y publicaciones propias), si las hay.
+        def _con_prefs(prefs, err2):
+            from app.services.mastodon.mastodon_anual import lineas_preferencias_inicio
+            extra = [] if err2 else lineas_preferencias_inicio(prefs)
+            texto_en_dialogo(padre, _("Información de la instancia"), "\n".join([texto] + extra) if extra else texto)
+        mastodon_service.preferencias_inicio_async(account_id, callback=_con_prefs)
     mastodon_service.info_instancia_async(account_id, callback=_fin)

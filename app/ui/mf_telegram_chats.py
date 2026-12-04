@@ -414,6 +414,12 @@ class _Mf_telegram_chats:
                     rep = _ex.get("report")
                     if isinstance(rep, dict):
                         detalle_especial = " — ".join(p for p in (rep.get("category", ""), rep.get("comment", "")) if p)
+                    _fb = _ex.get("fallback")
+                    if isinstance(_fb, dict) and _fb:
+                        from app.services.mastodon.notif_respaldo import texto as _texto_fb
+                        detalle_especial = _texto_fb(_fb)
+                        if tipo_prefijo == "[{0}]".format((ntype or "").upper()):
+                            tipo_prefijo = _("[Notificación]")
                     col = _ex.get("collection")
                     if isinstance(col, dict) and col.get("name"):
                         detalle_especial = _("{autor}: colección «{nombre}»").format(
@@ -544,8 +550,9 @@ class _Mf_telegram_chats:
         clientes_ignorados = set(config.get("mastodon", "ignored_clients", []))
         # Filtrado de impulsos/respuestas (como TWBlue), solo en los timelines de "todos".
         _filtrar_br = self.active_timeline_type in ("home", "local", "public")
-        _show_boosts = config.get("mastodon", "show_boosts", True)
-        _show_replies = config.get("mastodon", "show_replies", True)
+        from app.services.mastodon.filtro_todos import ocultos as _ocultos_todos, se_oculta as _se_oculta
+        _ocultar_todos = _ocultos_todos()
+        _filtrar_br = _filtrar_br and any(_ocultar_todos.values())
         # Opciones de presentación del lector
         mostrar_usuario = config.get("accessibility", "show_screen_names", False)
         ocultar_emojis = config.get("accessibility", "hide_emojis", False)
@@ -578,11 +585,8 @@ class _Mf_telegram_chats:
                 continue
 
             # Filtrado de impulsos/respuestas según preferencias (solo en Inicio/Local/Federada).
-            if _filtrar_br:
-                if not _show_boosts and reblog_by_name:
-                    continue
-                if not _show_replies and in_reply_to_id:
-                    continue
+            if _filtrar_br and _se_oculta(_ocultar_todos, reblog_by_name, in_reply_to_id, quote_json, vis):
+                continue
 
             # Aplicar filtros de contenido: en Mastodon honramos "ocultar" (las
             # acciones destacar/leído requieren acción en el servidor o no aplican).

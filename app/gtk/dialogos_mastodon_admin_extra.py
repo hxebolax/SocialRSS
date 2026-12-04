@@ -434,3 +434,58 @@ class DialogoEstadisticasAdmin(Gtk.Window):
             callback=_fin)
 
 
+
+
+class DialogoSaludServidor(DialogoLista):
+    """Salud del servidor (Mastodon 5.0): «gravedad, título: explicación». Intro muestra el detalle completo."""
+
+    def __init__(self, padre, account_id: int):
+        super().__init__(padre, _("Salud del servidor"), _("Comprobaciones del servidor"), lambda pos: self._detalle())
+        self.account_id, self.items = account_id, []
+        self.boton(_("Ver el _detalle"), self._detalle)
+        self.b_guia = self.boton(_("_Abrir la guía de configuración"), self._abrir, False)
+        self.boton(_("A_ctualizar"), self._cargar)
+        self.cerrar_boton()
+        self.lista.seleccion.connect("notify::selected", lambda *_a: self._al_mover())
+        self._cargar()
+
+    def _cargar(self):
+        from app.services.mastodon.mastodon_salud import SaludNoDisponibleError, linea_comprobacion
+        self.mostrar_estado(_("Cargando las comprobaciones…"))
+
+        def _fin(res, err):
+            if err:
+                self.items = []
+                self.lista.poner([])
+                self.mostrar_estado(str(err) if isinstance(err, SaludNoDisponibleError)
+                                    else _("No se pudieron obtener las comprobaciones de salud: {e}").format(e=err))
+                self._al_mover()
+                return
+            self.items = list(res or [])
+            self.lista.poner([linea_comprobacion(c) for c in self.items])
+            self.mostrar_estado(_("{n} comprobaciones").format(n=len(self.items)) if self.items
+                                else _("El servidor no ha comunicado ninguna comprobación."))
+            self._al_mover()
+            self.lista.enfocar()
+        mastodon_service.admin_salud_servidor_async(self.account_id, callback=_fin)
+
+    def _actual(self):
+        p = self.lista.posicion()
+        return self.items[p] if 0 <= p < len(self.items) else None
+
+    def _al_mover(self):
+        c = self._actual()
+        self.b_guia.set_sensitive(bool(c and c.get("url")))
+
+    def _detalle(self):
+        c = self._actual()
+        if c:
+            from app.services.mastodon.mastodon_salud import detalle_comprobacion
+            from .dialogos_peertube_instancia import texto_en_dialogo
+            texto_en_dialogo(self, c["titulo"], detalle_comprobacion(c))
+
+    def _abrir(self):
+        c = self._actual()
+        if c and c.get("url"):
+            import webbrowser
+            webbrowser.open(c["url"])

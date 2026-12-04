@@ -13,7 +13,7 @@
 # Uso: makepkg -si
 
 pkgname=socialrss
-pkgver=1.0.31
+pkgver=1.0.32
 pkgrel=1
 pkgdesc="Redes sociales, chats y noticias en una sola ventana accesible (Mastodon, Bluesky, Telegram, RSS...)"
 arch=('x86_64' 'aarch64')
@@ -35,7 +35,7 @@ optdepends=('orca: lector de pantalla'
 options=('!strip' '!debug')
 source=("https://github.com/hxebolax/SocialRSS/releases/download/v${pkgver}/SocialRSS_v${pkgver}_linux.tar.gz"
         'socialrss.sh')
-sha256sums=('004d36777370ea1540b940c49f78df05804dd6d537220328e6d380e04149cfab'
+sha256sums=('c9f213076fb8be0d379aa35035c0a7259afc71179bb20243586687591652355f'
             '8492c7e46ee0a249516058742b8cefd20b99c9d7605f50e692f3692129cf402c')
 
 build() {

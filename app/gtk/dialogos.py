@@ -294,8 +294,21 @@ class DialogoCuentaMastodon(DialogoBase):
         super().__init__(padre, _("Añadir cuenta de Mastodon"), _("_Continuar"))
         self.al_terminar = al_terminar
         self._registro = None
+        self._url_crear = None   # Mastodon 5.0: autorización con prompt=create (None = no se admite)
         self.instancia = self.campo(_("_Instancia:"), Gtk.Entry(activates_default=True, width_chars=40),
-                                    _("Por ejemplo mastodon.social. Se abrirá el navegador para autorizar."))
+                                    _("Por ejemplo mastodon.social. Se abrirá el navegador para autorizar. "
+                                      "Si tienes un enlace de invitación (https://servidor/invite/...), "
+                                      "puedes pegarlo aquí."))
+        # Oculto hasta saber, tras conectar, que la instancia admite crear cuentas (Mastodon 5.0).
+        self.boton_crear = Gtk.Button(label=_("Crear una cuenta _nueva en esta instancia"),
+                                      use_underline=True, visible=False)
+        self.boton_crear.update_property(
+            [Gtk.AccessibleProperty.DESCRIPTION],
+            [_("Abre el navegador en la página de registro de la instancia. Cuando termines de "
+               "registrarte y autorices la aplicación, pega aquí el código.")])
+        self.boton_crear.connect("clicked", lambda *_a: self._crear_cuenta())
+        self.rejilla.attach(self.boton_crear, 1, self._fila, 1, 1)
+        self._fila += 1
         self.codigo = self.campo(_("C_ódigo de autorización:"), Gtk.Entry(activates_default=True, sensitive=False),
                                  _("Pega aquí el código que te da la instancia tras autorizar."))
         self.set_focus(self.instancia)
@@ -308,29 +321,60 @@ class DialogoCuentaMastodon(DialogoBase):
 
     def _paso_autorizar(self):
         from app.services.mastodon.mastodon_service import mastodon_service
-        instancia = self.instancia.get_text().strip()
+        from app.services.mastodon.mastodon_estado_cuenta import analizar_instancia_o_invitacion
+        # Se admite pegar un enlace de invitación: se separan el servidor y el código.
+        instancia, invitacion = analizar_instancia_o_invitacion(self.instancia.get_text())
         if not instancia:
             return
         self.boton_aceptar.set_sensitive(False)
         notificar(_("Conectando con la instancia…"))
 
         def _bg(ctx):
-            return mastodon_service.registrar_aplicacion(instancia)
+            return mastodon_service.preparar_alta_cuenta(instancia, invite_code=invitacion)
 
         def _fin(res, err):
             self.boton_aceptar.set_sensitive(True)
             if err:
                 notificar(_("No se pudo conectar: {e}").format(e=err))
                 return
-            self._registro = (instancia,) + tuple(res[:2])
+            self._registro = (instancia, res["client_id"], res["client_secret"])
+            self._url_crear = res.get("auth_url_crear")
+            self.boton_crear.set_visible(bool(self._url_crear))
             import webbrowser
-            webbrowser.open(res[2])
             self.instancia.set_sensitive(False)
             self.codigo.set_sensitive(True)
             self.boton_aceptar.set_label(_("_Iniciar sesión"))
+            if invitacion and self._url_crear:
+                # Con enlace de invitación se va directamente al registro.
+                webbrowser.open(self._url_crear)
+                aviso = _("Crea tu cuenta con la invitación en el navegador, autoriza la aplicación, "
+                          "copia el código y pégalo aquí.")
+            else:
+                webbrowser.open(res["auth_url"])
+                if invitacion:
+                    aviso = _("Este servidor no permite crear la cuenta desde la aplicación. Para usar "
+                              "la invitación, abre el enlace en el navegador, regístrate y después "
+                              "vuelve a iniciar sesión aquí.")
+                elif self._url_crear:
+                    aviso = _("Autoriza la aplicación en el navegador, copia el código y pégalo aquí. "
+                              "Si aún no tienes cuenta, usa el botón Crear una cuenta nueva en esta "
+                              "instancia.")
+                else:
+                    aviso = _("Autoriza la aplicación en el navegador, copia el código y pégalo aquí.")
             self.codigo.grab_focus()
-            notificar(_("Autoriza la aplicación en el navegador, copia el código y pégalo aquí."))
+            notificar(aviso)
         task_manager.start_task(_bg, callback=_fin, pass_context=True)
+
+    def _crear_cuenta(self):
+        """Mastodon 5.0: abre la autorización con prompt=create (registro en la instancia). El
+        código que da al terminar se pega aquí, igual que al iniciar sesión."""
+        if not self._url_crear:
+            return
+        import webbrowser
+        webbrowser.open(self._url_crear)
+        self.codigo.grab_focus()
+        notificar(_("Crea la cuenta en el navegador, autoriza la aplicación, copia el código y "
+                    "pégalo aquí."))
 
     def _paso_codigo(self):
         from app.services.mastodon.mastodon_service import mastodon_service
@@ -344,9 +388,15 @@ class DialogoCuentaMastodon(DialogoBase):
             return mastodon_service.completar_inicio_sesion(instancia, cid, secreto, codigo)
 
         def _fin(res, err):
+            from app.services.mastodon.mastodon_estado_cuenta import es_cuenta_no_funcional
             if err:
                 self.boton_aceptar.set_sensitive(True)
-                notificar(_("No se pudo iniciar sesión: {e}").format(e=err))
+                if es_cuenta_no_funcional(err):
+                    # Mastodon 5.0: el servidor explica por qué la cuenta no se puede usar todavía.
+                    self.codigo.set_text("")
+                    notificar(str(err))
+                else:
+                    notificar(_("No se pudo iniciar sesión: {e}").format(e=err))
                 return
             notificar(_("Cuenta añadida: {n}").format(n=res["username"]))
             self.close()

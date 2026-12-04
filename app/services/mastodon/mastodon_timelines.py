@@ -124,12 +124,8 @@ class _TimelinesMixin:
                 return {}
         except Exception:
             return {}
-        excl = {}
-        if not config.get("mastodon", "show_boosts", True):
-            excl["exclude_reblogs"] = "true"
-        if not config.get("mastodon", "show_replies", True):
-            excl["exclude_replies"] = "true"
-        return excl
+        from app.services.mastodon.filtro_todos import exclusiones_servidor
+        return exclusiones_servidor()
 
     def _inicio_con_exclusiones(self, client, kw: dict, excl: dict):
         """GET /api/v1/timelines/home con exclude_*: Mastodon.py aún no los envuelve. Devuelve
@@ -211,6 +207,14 @@ class _TimelinesMixin:
                 if timeline_type == "direct":
                     return client.conversations(**kw)
                 if timeline_type == "notifications":
+                    # 4.6+ (API 10): los tipos que no sabemos leer llegan con texto de respaldo.
+                    from app.services.mastodon import notif_respaldo
+                    extra_np = notif_respaldo.parametros(self.version_api(account_id))
+                    if extra_np:
+                        try:
+                            return client.notifications(**kw, **extra_np)
+                        except Exception as e:
+                            log.debug(f"Notificaciones con supported_types fallaron; sin él: {e}")
                     return client.notifications(**kw)
                 if timeline_type == "sent":
                     return client.account_statuses(self._obtener_me_id(account_id, client), **kw)
@@ -842,6 +846,11 @@ class _TimelinesMixin:
             extra["collection"] = {
                 "id": str(col.get("id") or ""), "name": col.get("name", "") or "",
                 "description": col.get("description", "") or ""}
+        # Tipos que aún no sabemos leer: texto de respaldo del servidor (4.6+, ver notif_respaldo).
+        from app.services.mastodon import notif_respaldo
+        fb = notif_respaldo.extraer(raw)
+        if fb:
+            extra["fallback"] = fb
         extra_json = json.dumps(extra) if extra else None
 
         sql = """

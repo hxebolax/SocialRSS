@@ -26,15 +26,18 @@ def _estado(e: str) -> str:
 class DialogoFormColeccion(DialogoBase):
     """Crear o editar una colección. Entrega (datos, cuentas) a `al_aceptar`."""
 
-    def __init__(self, padre, al_aceptar, datos: dict = None):
+    def __init__(self, padre, al_aceptar, datos: dict = None, limites: dict = None):
         datos = datos or {}
+        limites = limites or {}
+        max_nombre = limites.get("max_nombre") or MAX_NOMBRE
+        max_desc = limites.get("max_descripcion") or MAX_DESCRIPCION
         super().__init__(padre, _("Editar colección") if datos.get("id") else _("Nueva colección"), _("_Guardar"))
         self.al_aceptar = al_aceptar
-        self.nombre = self.campo(_("_Nombre (máximo {n} caracteres):").format(n=MAX_NOMBRE),
-                                 Gtk.Entry(text=datos.get("name", ""), max_length=MAX_NOMBRE, activates_default=True,
+        self.nombre = self.campo(_("_Nombre (máximo {n} caracteres):").format(n=max_nombre),
+                                 Gtk.Entry(text=datos.get("name", ""), max_length=max_nombre, activates_default=True,
                                            width_chars=40))
-        self.descripcion = self.campo(_("_Descripción (máximo {n} caracteres):").format(n=MAX_DESCRIPCION),
-                                      Gtk.Entry(text=datos.get("description", ""), max_length=MAX_DESCRIPCION,
+        self.descripcion = self.campo(_("_Descripción (máximo {n} caracteres):").format(n=max_desc),
+                                      Gtk.Entry(text=datos.get("description", ""), max_length=max_desc,
                                                 activates_default=True))
         self.idioma = self.campo(_("_Idioma (código, por ejemplo es):"),
                                  Gtk.Entry(text=datos.get("language", "") or "es", activates_default=True))
@@ -200,7 +203,7 @@ class DialogoColecciones(DialogoLista):
                 notificar(_("Colección «{n}» creada.").format(n=datos["name"]))
                 self._cargar()
             mastodon_service.crear_coleccion_async(self.account_id, datos, accts=cuentas, callback=_fin)
-        DialogoFormColeccion(self, _crear).present()
+        DialogoFormColeccion(self, _crear, limites=mastodon_service.limites_colecciones(self.account_id)).present()
 
     def _editar(self):
         c = self._actual()
@@ -215,7 +218,7 @@ class DialogoColecciones(DialogoLista):
                 notificar(_("Colección actualizada."))
                 self._cargar()
             mastodon_service.editar_coleccion_async(self.account_id, c["id"], datos, callback=_fin)
-        DialogoFormColeccion(self, _guardar, c).present()
+        DialogoFormColeccion(self, _guardar, c, limites=mastodon_service.limites_colecciones(self.account_id)).present()
 
     def _borrar(self):
         c = self._actual()

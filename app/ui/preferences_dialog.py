@@ -681,6 +681,10 @@ class PreferencesDialog(_PrefGeneralMixin, _PrefAccMixin, _PrefServiciosMixin, _
             config.set("mastodon", "show_boosts", self.cb_show_boosts.GetValue())
         if hasattr(self, "cb_show_replies"):
             config.set("mastodon", "show_replies", self.cb_show_replies.GetValue())
+        if hasattr(self, "cb_show_quotes"):
+            config.set("mastodon", "show_quotes", self.cb_show_quotes.GetValue())
+        if hasattr(self, "cb_show_direct_home"):
+            config.set("mastodon", "show_direct_home", self.cb_show_direct_home.GetValue())
         if hasattr(self, "choice_log_level"):
             config.set("general", "log_level", self.choice_log_level.GetStringSelection())
         if hasattr(self, "choice_spell_lang"):

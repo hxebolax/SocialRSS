@@ -249,7 +249,8 @@ class DialogoNotifAgrupadas(DialogoLista):
 
 POLITICAS = [("for_not_following", "Personas a las que no sigues"), ("for_not_followers", "Personas que no te siguen"),
              ("for_new_accounts", "Cuentas nuevas"), ("for_private_mentions", "Menciones privadas que no pediste"),
-             ("for_limited_accounts", "Cuentas limitadas por moderación")]
+             ("for_limited_accounts", "Cuentas limitadas por moderación"),
+             ("for_bots", "Cuentas automatizadas (bots)")]
 ACCIONES_POLITICA = [("accept", "Aceptar"), ("filter", "Filtrar a solicitudes"), ("drop", "Ignorar")]
 
 
@@ -261,18 +262,34 @@ class DialogoPoliticaNotif(DialogoBase):
         for clave, nombre in POLITICAS:
             c = self.campo(_(nombre) + ":", Gtk.DropDown.new_from_strings([_(n) for _k, n in ACCIONES_POLITICA]))
             self.combos.append((clave, c))
+        # for_bots solo existe en servidores que lo devuelven en la política: oculto hasta saberlo.
+        self._bots = dict(self.combos)["for_bots"]
+        self._mostrar_campo(self._bots, False)
         self.boton_aceptar.set_sensitive(False)
 
         def _fin(res, err):
             if err or not res:
                 notificar(_("No se pudo cargar: {e}").format(e=err))
                 return
+            if "for_bots" in res:
+                self._mostrar_campo(self._bots, True)
+            else:
+                self.combos = [(k, c) for k, c in self.combos if k != "for_bots"]
             for clave, c in self.combos:
                 v = res.get(clave)
                 if isinstance(v, str):
                     c.set_selected(next((i for i, (k, _n) in enumerate(ACCIONES_POLITICA) if k == v), 0))
             self.boton_aceptar.set_sensitive(True)
         mastodon_service.obtener_politica_notificaciones_async(account_id, callback=_fin)
+
+    def _mostrar_campo(self, widget, visible: bool):
+        """Muestra u oculta un campo y su etiqueta (la de su misma fila de la rejilla)."""
+        widget.set_visible(visible)
+        hijo = self.rejilla.get_first_child()
+        while hijo is not None:
+            if isinstance(hijo, Gtk.Label) and hijo.get_mnemonic_widget() is widget:
+                hijo.set_visible(visible)
+            hijo = hijo.get_next_sibling()
 
     def aceptar(self):
         opciones = {clave: ACCIONES_POLITICA[c.get_selected()][0] for clave, c in self.combos}

@@ -296,13 +296,49 @@ del elemento actual y el total, como en TWBlue ("Inicio, 3 de 120"); se desactiv
   cuenta marcando "Soy moderador o administrador". Submenú con informes (sin resolver, resueltos o
   **todos**, este último con Mastodon 4.6+), cuentas, dominios, IPs, tendencias por aprobar y
   estadísticas.
+- **Qué se ve en Inicio, Local y Federada:** en *Preferencias → Mastodon* eliges si se muestran
+  los **impulsos**, las **respuestas**, las **citas** y (solo en Inicio) los **mensajes
+  directos**. Funciona con cualquier servidor; con Mastodon 5.0 es además el propio servidor quien
+  los quita, así que cada carga de Inicio llega completa con lo que sí quieres ver. En Linux están
+  en *Preferencias → General*.
+- **Resumen del año:** en el menú de Mastodon, **"Resumen del año..."** muestra tu informe anual:
+  cuántas veces publicaste, el reparto entre publicaciones propias, respuestas e impulsos, los
+  seguidores nuevos, tu mes más activo, los hashtags que más usaste, las cuentas con las que más
+  interactuaste y tus publicaciones más destacadas, en un texto de solo lectura que se recorre con
+  las flechas. Si aún no hay resumen de este año se te ofrece el del anterior, y si tu cuenta puede
+  tenerlo pero aún no está preparado, la aplicación te pregunta si quieres pedirlo y te avisa
+  cuando esté listo. Necesita Mastodon 4.6 o posterior; si tu servidor no lo ofrece, te lo dice.
+- **Crear una cuenta nueva:** en el asistente para añadir una cuenta de Mastodon, si el servidor
+  tiene Mastodon 5.0, tras el paso 1 aparece **"Crear una cuenta nueva en esta instancia"**
+  (Alt+N): abre en el navegador la página de registro y, al terminar y autorizar la aplicación,
+  pegas el código en el paso 2 como al iniciar sesión. Si tienes un **enlace de invitación**
+  (`https://servidor/invite/...`), pégalo en el campo de la instancia y se abrirá directamente el
+  registro con esa invitación.
+- **Si tu cuenta aún no se puede usar** (correo sin confirmar, pendiente de aprobación,
+  suspendida, verificación en dos pasos obligatoria...), al iniciar sesión con un servidor con
+  Mastodon 5.0 se te dice el motivo exacto en vez de un error genérico, y la cuenta no se añade:
+  cuando lo resuelvas, vuelve a añadirla.
 - **Con Mastodon 5.0 o posterior** (solo si tu servidor ya lo tiene; con versiones anteriores todo
   funciona como siempre):
-  - Si en *Preferencias → Mastodon* quitas de Inicio los impulsos o las respuestas, es el propio
-    servidor quien los quita, así que cada carga de Inicio llega completa con lo que sí quieres ver.
   - Mastodon 5.0 oculta por defecto **tus propios impulsos** en Inicio. Si tu servidor lo hace, la
     aplicación te avisa una vez: los verás en Enviados y en tu perfil, y se cambia en la web de tu
-    servidor (*Preferencias → Apariencia*).
+    servidor (*Preferencias → Apariencia*). En **"Acerca de esta instancia"** (en Linux,
+    "Información de la instancia") se indica si tus impulsos y tus publicaciones se muestran en tu
+    Inicio.
+  - **Colecciones:** los límites del nombre, de la descripción y de cuántas cuentas caben son los
+    que fija tu servidor, y se avisa antes de pasarte.
+  - **Anuncios del servidor:** si tu servidor desactiva las reacciones a los anuncios, la opción de
+    reaccionar no se ofrece (en Linux se avisa al intentarlo).
+  - **Búsquedas:** una búsqueda hecha solo de exclusiones (palabras con un guion delante) se avisa
+    antes de enviarla, porque el servidor la rechaza.
+  - **Salud del servidor** (solo administradores): en el submenú de Administración lista las
+    comprobaciones del servidor con su gravedad, título y explicación, si está ignorada y, si tiene
+    guía de configuración, permite abrirla en el navegador.
+- **Notificaciones de tipos nuevos:** si Mastodon añade un tipo de notificación que la aplicación
+  todavía no conoce, se lee con el texto que manda el propio servidor en vez de una fila sin
+  sentido (Mastodon 4.6 o posterior).
+- **Política de notificaciones:** si tu servidor lo admite, tiene una opción más, **"Cuentas
+  automatizadas (bots)"**, para aceptar, filtrar o descartar lo que te llega de bots.
 
 ## 6. Bluesky
 

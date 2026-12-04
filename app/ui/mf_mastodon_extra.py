@@ -18,11 +18,12 @@ from app.core.database import db
 from app.services.mastodon.mastodon_service import mastodon_service
 from .accessible_controls import confirmar
 from .mf_filtros_mastodon import _Mf_filtros_mastodon
+from .mf_mastodon5 import _Mf_mastodon5
 
 log = logging.getLogger(__name__)
 
 
-class _Mf_mastodon_extra(_Mf_filtros_mastodon):
+class _Mf_mastodon_extra(_Mf_filtros_mastodon, _Mf_mastodon5):
     # (Hereda las acciones de los filtros del servidor: mf_filtros_mastodon.py.)
     # ---- helper común ----
     def _mst_cuenta_ok(self):
@@ -415,8 +416,10 @@ class _Mf_mastodon_extra(_Mf_filtros_mastodon):
                 partes.append(_("Términos del servicio:"))
                 partes.append(d["terminos"])
             texto = "\n".join(partes) or _("La instancia no publica información adicional.")
-            self._mostrar_texto_largo(_("Acerca de esta instancia"), texto)
-        mastodon_service.info_instancia_async(self.active_mastodon_account_id, callback=_cb)
+            # Mastodon 5.0: tus preferencias de Inicio (impulsos y publicaciones propias), si las hay.
+            self._mostrar_info_instancia_con_preferencias(cuenta, _("Acerca de esta instancia"), texto)
+        cuenta = self.active_mastodon_account_id
+        mastodon_service.info_instancia_async(cuenta, callback=_cb)
 
     # ===================== L · ADMINISTRACIÓN =====================
     def _on_admin_estadisticas(self, event):

@@ -148,6 +148,9 @@ class _Mf_navegacion_arbol:
         item_novedades_seg = menu_mastodon.Append(wx.ID_ANY, _("Novedades de seguidores..."), _("Comparar con la última vez: quién te ha seguido y quién te ha dejado de seguir"))
         self.Bind(wx.EVT_MENU, self._on_novedades_seguidores, item_novedades_seg)
 
+        item_resumen_anual = menu_mastodon.Append(wx.ID_ANY, _("Resumen del año..."), _("Tu informe anual de Mastodon: publicaciones, seguidores nuevos, hashtags y cuentas con las que más interactuaste (si tu servidor lo ofrece)"))
+        self.Bind(wx.EVT_MENU, self._on_resumen_anual, item_resumen_anual)
+
         item_limpiar_notifs = menu_mastodon.Append(wx.ID_ANY, _("Limpiar todas las notificaciones..."), _("Descartar del servidor todas tus notificaciones de Mastodon"))
         self.Bind(wx.EVT_MENU, self._on_limpiar_notificaciones, item_limpiar_notifs)
 
@@ -234,6 +237,9 @@ class _Mf_navegacion_arbol:
             it = submenu_admin.Append(wx.ID_ANY, _("Estadísticas del servidor..."),
                                       _("Usuarios activos, registros, interacciones, informes, idiomas y retención (últimos 30 días)"))
             self.Bind(wx.EVT_MENU, self._on_admin_estadisticas, it)
+            it = submenu_admin.Append(wx.ID_ANY, _("Salud del servidor..."),
+                                      _("Comprobaciones del servidor con su gravedad y explicación (Mastodon 5.0)"))
+            self.Bind(wx.EVT_MENU, self._on_admin_salud_servidor, it)
             menu_mastodon.AppendSubMenu(submenu_admin, _("Administración"))
 
         if servicio_habilitado("mastodon"):

@@ -46,6 +46,8 @@ TIPOS_NOTIFICACION = {
     "quoted_update": "ha editado una publicación que citaste",
     "moderation_warning": "aviso de moderación",
     "severed_relationships": "relaciones cortadas",
+    "added_to_collection": "te ha añadido a una colección",
+    "collection_update": "ha actualizado una colección en la que estás",
 }
 
 VISIBILIDAD = {"public": "público", "unlisted": "no listado", "private": "solo seguidores", "direct": "mensaje directo"}
@@ -161,8 +163,10 @@ def listar(account_id: int, timeline: str, limite: int = 200) -> List[Fila]:
     if timeline in ("notifications", "mentions"):
         return _listar_notificaciones(account_id, nombre, solo_menciones=(timeline == "mentions"), limite=limite)
     clave = "direct" if timeline == "direct" else timeline
+    from app.services.mastodon import filtro_todos
+    filtro = filtro_todos.condicion_sql(filtro_todos.ocultos()) if timeline in filtro_todos.TIMELINES else ""
     sql = (f"SELECT {_COLS} FROM mastodon_timeline_statuses t JOIN mastodon_statuses s ON s.id = t.status_db_id "
-           "WHERE t.account_id = ? AND t.timeline = ? ORDER BY CAST(s.status_id AS INTEGER) DESC LIMIT ?")
+           f"WHERE t.account_id = ? AND t.timeline = ?{filtro} ORDER BY CAST(s.status_id AS INTEGER) DESC LIMIT ?")
     if timeline.startswith("thread:"):
         # La conversación va en orden cronológico, no del más nuevo al más viejo.
         sql = sql.replace("DESC LIMIT", "ASC LIMIT")
@@ -194,6 +198,14 @@ def _listar_notificaciones(account_id: int, nombre: str, solo_menciones: bool, l
         estado = r[8:]
         accion = _(TIPOS_NOTIFICACION.get(tipo, tipo))
         texto = f"{de_nombre} ({de_usuario}) {accion}"
+        # Tipos que aún no conocemos: el texto de respaldo que manda el servidor (4.6+).
+        try:
+            _fb = (json.loads(extra) if extra else {}).get("fallback")
+        except Exception:
+            _fb = None
+        if _fb:
+            from app.services.mastodon.notif_respaldo import texto as _texto_fb
+            texto = _texto_fb(_fb) or texto
         fila_estado = None
         if status_id and estado and estado[0]:
             fila_estado = _fila_estado(estado, nombre, account_id)
