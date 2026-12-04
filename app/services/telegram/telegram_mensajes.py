@@ -15,13 +15,15 @@ _MEDIA_ARCHIVO = {"photo", "video", "audio", "voice", "video_note", "document", 
 
 class _MensajesMixin:
     def enviar_mensaje(self, account_id: int, chat_id: int, texto: str, reply_to: Optional[int] = None,
-                       schedule_date=None):
+                       schedule_date=None, tema: Optional[int] = None):
         """Envía un mensaje de texto a un chat, opcionalmente como respuesta.
-        schedule_date (datetime) lo programa para esa fecha en lugar de enviarlo ya."""
+        schedule_date (datetime) lo programa para esa fecha en lugar de enviarlo ya.
+        tema: id del tema del foro en el que publicar (None o 1 = General)."""
         async def _coro():
             client = await self._cliente(account_id)
             return await client.send_message(
-                chat_id, texto, reply_to_message_id=reply_to, schedule_date=schedule_date)
+                chat_id, texto, reply_to_message_id=reply_to, schedule_date=schedule_date,
+                **self._kw_tema(tema, reply_to))
 
         msg = self._run(_coro())
         # Los mensajes programados no aparecen aún en el historial: no los cacheamos.
@@ -410,7 +412,7 @@ class _MensajesMixin:
 
     def enviar_archivo(self, account_id: int, chat_id: int, ruta: str, caption: str = "",
                        tipo: str = "auto", reply_to: Optional[int] = None, schedule_date=None,
-                       progress_cb=None):
+                       progress_cb=None, tema: Optional[int] = None):
         """
         Envía un archivo. tipo: auto, photo, video, audio, voice, document.
         En 'auto' se decide por la extensión. schedule_date (datetime) lo programa.
@@ -422,7 +424,8 @@ class _MensajesMixin:
 
         async def _coro():
             client = await self._cliente(account_id)
-            kw = {"caption": caption, "reply_to_message_id": reply_to, "schedule_date": schedule_date}
+            kw = {"caption": caption, "reply_to_message_id": reply_to, "schedule_date": schedule_date,
+                  **self._kw_tema(tema, reply_to)}
             if progress_cb is not None:
                 kw["progress"] = progress_cb
             if tipo == "photo":
@@ -440,7 +443,16 @@ class _MensajesMixin:
             self._guardar_mensaje(account_id, msg)
         return msg
 
-    def enviar_album(self, account_id: int, chat_id: int, rutas: list, caption: str = ""):
+    @staticmethod
+    def _kw_tema(tema: Optional[int], reply_to: Optional[int] = None) -> dict:
+        """Parámetro para publicar dentro de un tema de foro. Una respuesta ya va al tema del
+        mensaje respondido, y el tema General (1) es el destino por defecto: en ambos casos nada."""
+        if reply_to or not tema or int(tema) == 1:
+            return {}
+        return {"message_thread_id": int(tema)}
+
+    def enviar_album(self, account_id: int, chat_id: int, rutas: list, caption: str = "",
+                     tema: Optional[int] = None):
         """Envía varias imágenes/vídeos como un álbum (grupo de medios)."""
         import os
         from pyrogram.types import InputMediaPhoto, InputMediaVideo
@@ -455,7 +467,7 @@ class _MensajesMixin:
 
         async def _coro():
             client = await self._cliente(account_id)
-            return await client.send_media_group(chat_id, media)
+            return await client.send_media_group(chat_id, media, **self._kw_tema(tema))
 
         msgs = self._run(_coro(), timeout=900)
         with db.transaccion():

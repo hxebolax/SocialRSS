@@ -400,6 +400,8 @@ class MainFrame(_Mf_arranque_streaming, _Mf_diferido_modal,_Mf_navegacion_arbol,
         event_bus.subscribe("telegram_new_message", self._on_telegram_new_message)
         event_bus.subscribe("telegram_message_edited", self._on_telegram_message_edited)
         event_bus.subscribe("telegram_messages_deleted", self._on_telegram_messages_deleted)
+        # Leído, silenciado o archivado desde otro dispositivo (sincronización en vivo).
+        event_bus.subscribe("telegram_chat_updated", self._on_telegram_chat_updated)
         event_bus.subscribe("telegram_typing", self._on_telegram_typing)
         event_bus.subscribe("telegram_user_status", self._on_telegram_user_status)
         

@@ -12,6 +12,7 @@ from app.services.telegram.telegram_common import (
 
 from app.services.telegram.telegram_nucleo import _NucleoMixin
 from app.services.telegram.telegram_cliente import _ClienteMixin
+from app.services.telegram.telegram_sync_estado import _SyncEstadoMixin
 from app.services.telegram.telegram_mensajes import _MensajesMixin
 from app.services.telegram.telegram_chats import _ChatsMixin
 from app.services.telegram.telegram_perfil import _PerfilMixin
@@ -21,7 +22,7 @@ from app.services.telegram.telegram_compartir import _CompartirMixin
 # Telegram Drive: almacenamiento de la nube personal sobre el MISMO cliente/sesión.
 from app.services.tgdrive.tgdrive_storage import _DriveStorageMixin
 
-class TelegramService(_NucleoMixin, _ClienteMixin, _MensajesMixin, _ChatsMixin, _PerfilMixin, _AdminMixin, _BotsMixin,
+class TelegramService(_NucleoMixin, _ClienteMixin, _SyncEstadoMixin, _MensajesMixin, _ChatsMixin, _PerfilMixin, _AdminMixin, _BotsMixin,
                       _CompartirMixin, _DriveStorageMixin):
     """Administrador del cliente de usuario de Telegram (Kurigram)."""
 

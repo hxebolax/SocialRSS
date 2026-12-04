@@ -293,6 +293,12 @@ class BackendFalso:
 @pytest.fixture
 def servicio(repo, tmp_path):
     from app.services.tgdrive.tgdrive_service import TgDriveService
+    import threading
+    # Los trabajadores de la cola de pruebas anteriores pueden seguir vivos un instante y
+    # exportar su índice sobre la misma configuración (manifest_msg_id): se espera a que acaben.
+    for t in threading.enumerate():
+        if t.name.startswith("tgdrive-cola"):
+            t.join(timeout=10)
     acc = repo["acc"]
     backend = BackendFalso()
     svc = TgDriveService(backend=backend)

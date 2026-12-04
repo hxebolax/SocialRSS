@@ -268,8 +268,13 @@ class _CargaMixin:
                 etq = _("Vídeo") if "video" in tipo else _("Imagen")
                 etq += (": " + alt) if alt else (" " + _("(sin descripción)"))
                 partes_media.append(etq)
+        cita_txt = ""
         if quote_uri:
-            partes_media.append(_("Cita"))
+            # De quién es la cita y qué dice (antes solo se decía «Cita»).
+            from app.core.at_lectura import texto_cita, leer_cita_guardada
+            cita_txt = texto_cita(leer_cita_guardada("wsocial_posts", db_id), con_usuario=True)
+            if not cita_txt:
+                partes_media.append(_("Cita"))
         media_desc = ". ".join(partes_media)
 
         # Moderación por etiquetas: se decide ANTES de construir el texto que leerá el lector.
@@ -278,12 +283,14 @@ class _CargaMixin:
         if decision["ocultar"]:
             cuerpo = _("[Contenido oculto: {0}]").format(decision["motivo"])
             media_desc = ""
+            cita_txt = ""
         else:
             # Palabras silenciadas (como en Bluesky): se difumina con el aviso de la palabra.
             silenciada = self._palabra_silenciada(contenido, media_json, langs, handle)
             if silenciada:
                 cuerpo = _("[Silenciado por la palabra: {0}]").format(silenciada)
                 media_desc = ""
+                cita_txt = ""
             elif decision["avisar"]:
                 cuerpo = _("[Aviso: {0}] ").format(decision["motivo"]) + cuerpo
 
@@ -302,6 +309,10 @@ class _CargaMixin:
             "language": langs or "",
             "_mod_filtrar": decision["filtrar"],
         }
+        from app.core.at_lectura import incorporar_cita
+        from app.core.plantillas import definicion
+        incorporar_cita(valores, cita_txt, config.get("accessibility", "wsocial_post", "")
+                        or definicion("wsocial_post")["default"])
         texto_filtro = f"{autor or ''} {handle or ''} {repost_by or ''}"
         return (db_id, valores, fecha, evento_media_de_attachments(media_json), texto_filtro,
                 (contenido or ""))

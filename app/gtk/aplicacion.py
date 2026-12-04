@@ -483,7 +483,7 @@ def _menu() -> Gio.Menu:
                                 (_("Mensajes _guardados"), "win.tg-guardados"),
                                 (_("_Silenciar o reactivar el chat"), "win.tg-silenciar"),
                                 (_("_Fijar o desfijar el chat"), "win.tg-fijar"),
-                                (_("Archi_var el chat"), "win.tg-archivar"),
+                                (_("Archi_var o desarchivar el chat"), "win.tg-archivar"),
                                 (_("Marcar el chat como _leído"), "win.tg-leido"),
                                 (_("Marcar el chat como _no leído"), "win.tg-no-leido"),
                                 (_("Marcar _todos como leídos"), "win.tg-todo-leido"),

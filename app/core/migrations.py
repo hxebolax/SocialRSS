@@ -2856,6 +2856,48 @@ def ejecutar_migraciones():
         except Exception as e:
             log.debug(f"No se pudo fijar user_version=26: {e}")
 
+    if version < 27:
+        # ------------------------------------------------------------------
+        # TELEGRAM: CHATS ARCHIVADOS Y FOROS.
+        #
+        # - archived: el chat está en la carpeta de archivo de Telegram (folder_id = 1). Permite
+        #   la categoría "Archivados", sacar esos chats del resto de categorías (como en la app
+        #   oficial) y ofrecer en el menú solo "Archivar" o "Desarchivar" según corresponda.
+        # - is_forum: supergrupo con temas, para abrir directamente la lista de temas.
+        # ALTER TABLE idempotente (se comprueba la columna antes): sin recrear la tabla.
+        # ------------------------------------------------------------------
+        try:
+            cols = {r[1] for r in db.query("PRAGMA table_info(telegram_chats)")}
+            for col in ("archived", "is_forum"):
+                if cols and col not in cols:
+                    db.execute(f"ALTER TABLE telegram_chats ADD COLUMN {col} INTEGER DEFAULT 0")
+        except Exception as e:
+            log.error(f"No se pudieron añadir archived/is_forum a telegram_chats: {e}")
+        try:
+            db.execute("PRAGMA user_version = 27")
+        except Exception as e:
+            log.debug(f"No se pudo fijar user_version=27: {e}")
+
+    if version < 28:
+        # ------------------------------------------------------------------
+        # W SOCIAL: PUBLICACIÓN CITADA LEGIBLE.
+        #
+        # quote_json guarda de la cita lo necesario para LEERLA (autor, texto, adjuntos o por qué
+        # no se ve; ver app.core.at_lectura.datos_cita). Antes solo se guardaba su URI y la lista
+        # decía «Cita» sin más. (Bluesky lo guarda dentro de mod_json, clave "qv".)
+        # ALTER TABLE idempotente: sin recrear la tabla.
+        # ------------------------------------------------------------------
+        try:
+            cols = {r[1] for r in db.query("PRAGMA table_info(wsocial_posts)")}
+            if cols and "quote_json" not in cols:
+                db.execute("ALTER TABLE wsocial_posts ADD COLUMN quote_json TEXT DEFAULT ''")
+        except Exception as e:
+            log.error(f"No se pudo añadir quote_json a wsocial_posts: {e}")
+        try:
+            db.execute("PRAGMA user_version = 28")
+        except Exception as e:
+            log.debug(f"No se pudo fijar user_version=28: {e}")
+
 
 def _migrar_rss_auditoria_v10():
     """Migración RSS de la auditoría 2026-07-11. Idempotente y transaccional por bloques."""

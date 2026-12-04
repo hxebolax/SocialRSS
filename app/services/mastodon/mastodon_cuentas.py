@@ -228,6 +228,12 @@ class _CuentasMixin:
                     config.set("mastodon", "capacidades", guardadas)
             except Exception as e:
                 log.debug(f"No se pudieron cachear las capacidades de la instancia: {e}")
+            # Mastodon 5.0+: el servidor puede ocultar tus propios impulsos en Inicio (es su valor
+            # por defecto). Se avisa UNA vez por cuenta para que no parezca un fallo.
+            try:
+                self._avisar_impulsos_propios_ocultos(account_id, client)
+            except Exception as e:
+                log.debug(f"No se pudo comprobar si se ocultan tus impulsos: {e}")
             # Persistir para que el compositor lo muestre al instante la próxima vez.
             try:
                 guardados = dict(config.get("mastodon", "char_limits", {}) or {})
@@ -243,6 +249,27 @@ class _CuentasMixin:
                 pass
             return limite
         task_manager.start_task(_bg, callback=callback, pass_context=True)
+
+    def _avisar_impulsos_propios_ocultos(self, account_id: int, client) -> bool:
+        """Si la instancia (API 12+, Mastodon 5.0) oculta tus impulsos en Inicio
+        (preferencia displaying:own:boosts = false), avisa una sola vez por cuenta. Esa
+        preferencia no se puede cambiar por la API, solo en la web del servidor."""
+        if self.version_api(account_id) < 12:
+            return False
+        avisadas = list(config.get("mastodon", "aviso_impulsos_propios", []) or [])
+        if str(account_id) in avisadas:
+            return False
+        prefs = client.preferences() or {}
+        valor = prefs.get("displaying:own:boosts") if hasattr(prefs, "get") else None
+        if valor is None or bool(valor):
+            return False
+        avisadas.append(str(account_id))
+        config.set("mastodon", "aviso_impulsos_propios", avisadas)
+        from app.core.speech import notificar
+        notificar(_("Tu servidor de Mastodon oculta tus propios impulsos en Inicio. Los verás en "
+                    "Enviados y en tu perfil. Puedes cambiarlo en la web de tu servidor: "
+                    "Preferencias, Apariencia."), _("Mastodon"))
+        return True
 
     def visibilidad_predeterminada(self, account_id: int) -> str:
         """Visibilidad por defecto a usar al componer: la del servidor si la opción está

@@ -125,6 +125,12 @@ packages = [
     # IA: servicios compatibles con OpenAI (OpenAI/DeepSeek/xAI/OpenRouter/Groq/Mistral) y Claude.
     "openai",
     "anthropic",
+    # anthropic 2.x usa httpx2 (con su propio httpcore2 si lo trae) y opentelemetry-api.
+    "httpx2",
+    "opentelemetry",
+    "docstring_parser",
+    "httpcore2",
+    "truststore",
     "feedparser",
     # Parser de respaldo de alto rendimiento (se usa si feedparser no devuelve nada).
     "fastfeedparser",

@@ -18,6 +18,7 @@ log = logging.getLogger(__name__)
 BUFFERS = [
     ("chats", "Chats"),
     ("unread", "Chats sin leer"),
+    ("archived", "Chats archivados"),
 ]
 
 EXTRA: Dict[int, List[Nodo]] = {}
@@ -112,23 +113,28 @@ def titulo_chat(account_id: int, chat_id: int) -> str:
 
 def info_chat(account_id: int, chat_id: int) -> dict:
     f = db.query_one("SELECT COALESCE(title, ''), COALESCE(chat_type, ''), COALESCE(muted, 0), COALESCE(pinned, 0), "
-                     "COALESCE(unread_count, 0), COALESCE(username, '') FROM telegram_chats "
+                     "COALESCE(unread_count, 0), COALESCE(username, ''), COALESCE(archived, 0), "
+                     "COALESCE(is_forum, 0) FROM telegram_chats "
                      "WHERE account_id = ? AND chat_id = ?", (account_id, chat_id))
     if not f:
         return {}
     return {"titulo": f[0], "tipo": f[1], "silenciado": bool(f[2]), "fijado": bool(f[3]), "no_leidos": f[4],
-            "usuario": f[5]}
+            "usuario": f[5], "archivado": bool(f[6]), "foro": bool(f[7])}
 
 
 def listar(account_id: int, timeline: str, limite: int = 300) -> List[Fila]:
     cid = id_de_chat(timeline)
     if cid is not None:
         return _listar_mensajes(account_id, cid, limite)
-    return _listar_chats(account_id, solo_no_leidos=(timeline == "unread"), limite=limite)
+    return _listar_chats(account_id, solo_no_leidos=(timeline == "unread"), limite=limite,
+                         archivados=(timeline == "archived"))
 
 
-def _listar_chats(account_id: int, solo_no_leidos: bool, limite: int) -> List[Fila]:
-    where = "AND COALESCE(unread_count, 0) > 0 " if solo_no_leidos else ""
+def _listar_chats(account_id: int, solo_no_leidos: bool, limite: int, archivados: bool = False) -> List[Fila]:
+    # Los archivados solo salen en su propio buffer, como en la app oficial.
+    where = "AND COALESCE(archived, 0) = 1 " if archivados else "AND COALESCE(archived, 0) = 0 "
+    if solo_no_leidos:
+        where += "AND COALESCE(unread_count, 0) > 0 "
     try:
         rows = db.query(
             "SELECT chat_id, COALESCE(title, ''), COALESCE(chat_type, ''), COALESCE(username, ''), "

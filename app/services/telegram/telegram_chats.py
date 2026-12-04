@@ -4,7 +4,7 @@
 Mixin de TelegramService (parte de la refactorización modular).
 """
 from app.services.telegram.telegram_common import (
-    Optional, db, log)
+    Optional, db, log, tg_enums)
 
 
 class _ChatsMixin:
@@ -232,9 +232,14 @@ class _ChatsMixin:
             client = await self._cliente(account_id)
             temas = []
             async for t in client.get_forum_topics(chat_id, limit=limit):
+                # Kurigram llama `name` al título del tema (antes se leía `title` y todos los
+                # temas salían como "(sin título)").
                 temas.append({
                     "id": getattr(t, "id", 0),
-                    "title": getattr(t, "title", "") or "",
+                    "title": getattr(t, "name", None) or getattr(t, "title", "") or "",
+                    "unread_count": int(getattr(t, "unread_count", 0) or 0),
+                    "closed": bool(getattr(t, "is_closed", False)),
+                    "pinned": bool(getattr(t, "is_pinned", False)),
                 })
             return temas
         return self._run(_coro(), timeout=90)
@@ -321,14 +326,19 @@ class _ChatsMixin:
         )
         return res
 
-    def marcar_leido_hasta(self, account_id: int, chat_id: int, max_id: int, restantes: int = 0):
+    def marcar_leido_hasta(self, account_id: int, chat_id: int, max_id: int, restantes: int = 0,
+                           tema: int = None):
         """Marca como leídos los mensajes hasta `max_id` (incluido), dejando `restantes` sin leer.
         Sirve para 'leído hasta donde me quedé': se persiste en el servidor (read_chat_history) el
         punto al que llegaste y los que faltan siguen sin leer. La BD se actualiza YA (optimista)
-        para que la lista de chats lo refleje al instante."""
+        para que la lista de chats lo refleje al instante.
+
+        Con `tema` (tema de un foro distinto del General) se marca leído SOLO ese tema
+        (messages.ReadDiscussion) y no se toca el contador del chat entero, que es de todos."""
         # 1) BD al instante (optimista): la lista de chats muestra ya el nuevo contador.
-        db.execute("UPDATE telegram_chats SET unread_count = ? WHERE id = ?",
-                   (max(0, int(restantes)), f"{account_id}:{chat_id}"))
+        if not tema or int(tema) == 1:
+            db.execute("UPDATE telegram_chats SET unread_count = ? WHERE id = ?",
+                       (max(0, int(restantes)), f"{account_id}:{chat_id}"))
         if not max_id:
             return None
 
@@ -336,6 +346,11 @@ class _ChatsMixin:
         # sincronización de la lista corregiría el contador; no rompemos por ello.
         async def _coro():
             client = await self._cliente(account_id)
+            if tema and int(tema) != 1:
+                from pyrogram import raw
+                return await client.invoke(raw.functions.messages.ReadDiscussion(
+                    peer=await client.resolve_peer(chat_id), msg_id=int(tema),
+                    read_max_id=int(max_id)))
             return await client.read_chat_history(chat_id, max_id=int(max_id))
         try:
             return self._run(_coro())
@@ -390,13 +405,16 @@ class _ChatsMixin:
             return True   # ante la duda, no ocultar la barra
 
     def archivar_chat(self, account_id: int, chat_id: int, archivar: bool = True):
-        """Archiva o desarchiva un chat."""
+        """Archiva o desarchiva un chat y lo refleja en la caché (categoría Archivados)."""
         async def _coro():
             client = await self._cliente(account_id)
             if archivar:
                 return await client.archive_chats(chat_id)
             return await client.unarchive_chats(chat_id)
-        return self._run(_coro())
+        res = self._run(_coro())
+        db.execute("UPDATE telegram_chats SET archived = ? WHERE id = ?",
+                   (1 if archivar else 0, f"{account_id}:{chat_id}"))
+        return res
 
     def obtener_enviar_como(self, account_id: int, chat_id: int) -> list:
         """Lista de perfiles/canales con los que puedes publicar en este chat ("Enviar como").
@@ -812,7 +830,8 @@ class _ChatsMixin:
                 except Exception:
                     info["online_count"] = 0
                 info["protegido"] = bool(getattr(chat, "has_protected_content", False))
-                info["es_foro"] = bool(getattr(chat, "is_forum", False))
+                from app.services.telegram.telegram_estado import es_foro
+                info["es_foro"] = es_foro(chat, tg_enums.ChatType)
                 # Grupo de comentarios vinculado (en canales) o canal asociado (en grupos).
                 vinc = getattr(chat, "linked_chat", None)
                 if vinc is not None:
@@ -820,6 +839,10 @@ class _ChatsMixin:
                         "id": getattr(vinc, "id", None),
                         "titulo": getattr(vinc, "title", "") or "",
                     }
+            # Enlace para compartir el chat: público (t.me/usuario) o de invitación si lo hay.
+            from app.services.telegram.telegram_estado import enlace_de_chat
+            info["enlace"] = enlace_de_chat(getattr(chat, "username", "") or "",
+                                            getattr(chat, "invite_link", "") or "")
             return info
         return self._run(_coro(), timeout=60)
 

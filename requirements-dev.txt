@@ -3,7 +3,9 @@
 # Instalar con: pip install -r requirements.txt -r requirements-dev.txt
 
 # Empaquetado del ejecutable (build.bat)
-cx_Freeze==8.5.3
+cx_Freeze==8.7.4
+# El hook de anyio de cx_Freeze 8.7.4 busca anyio.itertools (anyio 4.16 o superior)
+anyio>=4.16.0
 # Generación de catálogos de traducción gettext (tools de i18n)
 polib==1.2.0
 # Pruebas automatizadas (tests/)

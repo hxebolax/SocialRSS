@@ -241,10 +241,13 @@ class TelegramDriveFrame(wx.Frame):
             self._atras()
         elif code == wx.WXK_RIGHT and mod == wx.MOD_ALT:
             self._adelante()
-        elif code == wx.WXK_DELETE and mod == wx.MOD_SHIFT:
-            self._eliminar_definitivo()
-        elif code == wx.WXK_DELETE and mod == wx.MOD_NONE:
-            self._a_papelera()
+        elif code in (wx.WXK_DELETE, wx.WXK_NUMPAD_DELETE) and mod in (wx.MOD_NONE, wx.MOD_SHIFT):
+            # Supr del teclado numérico también cuenta. Con Bloq Num activado, Windows entrega
+            # Mayús+Supr numérico SIN el modificador, así que se mira el estado físico de Mayús.
+            if mod == wx.MOD_SHIFT or wx.GetKeyState(wx.WXK_SHIFT):
+                self._eliminar_definitivo()
+            else:
+                self._a_papelera()
         elif code in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) and mod == wx.MOD_ALT:
             self._propiedades()
         else:

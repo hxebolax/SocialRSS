@@ -330,7 +330,11 @@ class _ModeracionMixin:
             client = self.obtener_cliente(account_id)
             return self._reemplazar_preferencia(
                 client, "languagePref",
-                models.AppBskyActorDefs.LanguagePref(content_languages=list(idiomas)))
+                # atproto no trae modelo para languagePref (no está en los lexicones de Bluesky):
+                # se envía el registro tal cual, que el cliente serializa sin tocarlo. Antes
+                # models.AppBskyActorDefs.LanguagePref lanzaba AttributeError y no se guardaba.
+                {"$type": "app.bsky.actor.defs#languagePref",
+                 "contentLanguages": [str(i) for i in idiomas]})
         self._tarea(_bg, callback)
 
     def fijar_preferencia_hilos_async(self, account_id: int, orden: str = "oldest",

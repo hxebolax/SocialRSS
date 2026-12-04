@@ -40,6 +40,8 @@ class TelegramConversationDialog(_ConvCompartirMixin, _ConvMensajesMixin, _ConvA
         self._miembros_cache = None
         # Tema (topic) de foro por el que está filtrada la vista, o None = todos los temas.
         self._tema_filtro = None
+        self._tema_titulo = ""
+        self._tema_no_leidos = 0
         # Contenido protegido (noforwards): si el chat lo tiene, NO se puede reenviar ni copiar a otro
         # chat, así que esas opciones no se ofrecerán en el menú del mensaje.
         try:
@@ -73,6 +75,16 @@ class TelegramConversationDialog(_ConvCompartirMixin, _ConvMensajesMixin, _ConvA
         self._restaurar_borrador()
         self._comprobar_es_admin()
         self._comprobar_permiso_publicar()
+        # Foros (supergrupos con temas): como en la app oficial, se abre primero la lista de temas
+        # con el foco en el primero que tenga mensajes sin leer (se puede desactivar).
+        if chat_type == "supergroup" and config.get("telegram", "foro_abrir_temas", True):
+            try:
+                _ff = db.query_one("SELECT COALESCE(is_forum, 0) FROM telegram_chats WHERE id = ?",
+                                   (f"{account_id}:{chat_id}",))
+            except Exception:
+                _ff = None
+            if _ff and _ff[0]:
+                wx.CallAfter(self._on_temas_foro, True)
 
     def _on_mensaje_tiempo_real(self, account_id, chat_id):
         """(Hilo de Telegram) Llega un mensaje nuevo; si es de este chat, refrescar la lista."""
@@ -88,10 +100,17 @@ class TelegramConversationDialog(_ConvCompartirMixin, _ConvMensajesMixin, _ConvA
         mover el foco (salvo que ya estuvieras en el último, para leer el recién llegado)."""
         try:
             ids_actuales = {m["message_id"] for m in self.msg_rows}
+            # Con un tema del foro abierto, solo entran los mensajes de ese tema.
+            tema = self._tema_filtro
+            where_tema, params_tema = "", []
+            if tema == 1:
+                where_tema = " AND (thread_id = 1 OR thread_id IS NULL)"
+            elif tema is not None:
+                where_tema, params_tema = " AND thread_id = ?", [tema]
             rows = db.query("""
                 SELECT message_id, sender_name, sender_username, text, date, outgoing, media_type, media_path, duration, file_name, COALESCE(edited, 0), reply_to, COALESCE(forward_from, ''), COALESCE(views, 0), COALESCE(reply_markup, ''), media_group_id, COALESCE(reactions, ''), COALESCE(urls, '')
-                FROM telegram_messages WHERE account_id = ? AND chat_id = ? ORDER BY message_id ASC
-            """, (self.account_id, self.chat_id))
+                FROM telegram_messages WHERE account_id = ? AND chat_id = ?""" + where_tema + """ ORDER BY message_id ASC
+            """, (self.account_id, self.chat_id, *params_tema))
             nuevos = [r for r in rows if r[0] not in ids_actuales]
             if not nuevos:
                 return

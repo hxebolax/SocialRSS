@@ -139,6 +139,17 @@ def main():
     print(f"  1) {destino}")
     print(f"  2) {ruta_linux}")
     print(f"  3) {ruta_json}")
+
+    # Paquetes INSTALABLES de Linux (.deb y, si hay rpmbuild, .rpm): van SOLO a la release de GitHub.
+    sys.path.insert(0, "tools")
+    try:
+        from paquetes_linux import construir_todos
+        for ruta in construir_todos(os.path.dirname(destino)):
+            print(f"Paquete de Linux para la release (no para el servidor): {ruta}")
+    except Exception as e:
+        print(f"Aviso: no se pudieron generar los paquetes .deb/.rpm: {e}")
+    finally:
+        sys.path.remove("tools")
     return 0
 
 

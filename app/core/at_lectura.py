@@ -252,3 +252,132 @@ def aplicar_repost_y_respuesta(valores, *, red, autor, handle, repost_handle, re
             cuerpo = etiqueta.format(repost_handle or repost_name) + cuerpo
     valores["content"] = cuerpo
     return valores
+
+
+# ---------------------------------------------------------------------------------------------
+# PUBLICACIONES CITADAS (app.bsky.embed.record y app.bsky.embed.recordWithMedia)
+# ---------------------------------------------------------------------------------------------
+# Antes solo se guardaba la URI de la publicación citada y la lista decía, como mucho, «Cita»,
+# sin decir de quién ni qué. Ahora se guarda lo necesario para leerla (claves cortas):
+#   u: URI; h: usuario (handle); n: nombre visible; tx: texto; m: número de adjuntos;
+#   k: tipo si no es una publicación ("feed", "lista", "pack", "labeler");
+#   e: estado si no se puede ver ("nf" no disponible, "bl" bloqueada, "dt" retirada por su autor).
+
+def _tipo_at(obj) -> str:
+    return str(_g(obj, "py_type", "$type", default="") or "").lower()
+
+
+def datos_cita(embed) -> dict:
+    """Datos de LECTURA de la publicación citada en el embed hidratado de un post ({} si no cita)."""
+    tipo = _tipo_at(embed)
+    if "recordwithmedia" in tipo:
+        vr = _g(_g(embed, "record"), "record")
+    elif "embed.record" in tipo:
+        vr = _g(embed, "record")
+    else:
+        return {}
+    if vr is None:
+        return {}
+    tv = _tipo_at(vr)
+    uri = str(_g(vr, "uri", default="") or "")
+    if "viewnotfound" in tv:
+        return {"u": uri, "e": "nf"}
+    if "viewblocked" in tv:
+        return {"u": uri, "e": "bl"}
+    if "viewdetached" in tv:
+        return {"u": uri, "e": "dt"}
+    if "generatorview" in tv:
+        return {"u": uri, "k": "feed", "n": str(_g(vr, "display_name", "displayName", default="") or "")}
+    if "listview" in tv:
+        return {"u": uri, "k": "lista", "n": str(_g(vr, "name", default="") or "")}
+    if "starterpack" in tv:
+        return {"u": uri, "k": "pack", "n": str(_g(_g(vr, "record"), "name", default="") or "")}
+    if "labeler" in tv:
+        creador = _g(vr, "creator")
+        return {"u": uri, "k": "labeler",
+                "n": str(_g(creador, "display_name", "displayName", default="") or _g(creador, "handle", default="") or "")}
+    valor = _g(vr, "value")
+    if valor is None:
+        return {}
+    autor = _g(vr, "author")
+    q = {"u": uri, "h": str(_g(autor, "handle", default="") or ""),
+         "n": str(_g(autor, "display_name", "displayName", default="") or ""),
+         "tx": str(_g(valor, "text", default="") or "")}
+    adjuntos = 0
+    for emb in (_g(vr, "embeds", default=None) or []):
+        te = _tipo_at(emb)
+        if "recordwithmedia" in te:
+            emb = _g(emb, "media")
+            te = _tipo_at(emb)
+        if "images" in te:
+            adjuntos += len(_g(emb, "images", default=None) or [])
+        elif "gallery" in te:
+            adjuntos += len(_g(emb, "items", default=None) or [])
+        elif "video" in te:
+            adjuntos += 1
+    if adjuntos:
+        q["m"] = adjuntos
+    return q
+
+
+def texto_cita(q, con_usuario: bool = True) -> str:
+    """«Cita de Ana (@ana.bsky.social): texto» (o el aviso que toque), o "" si no hay cita."""
+    if not q or not isinstance(q, dict):
+        return ""
+    estado = q.get("e")
+    if estado == "nf":
+        return _("Cita de una publicación eliminada o no disponible")
+    if estado == "bl":
+        return _("Cita de una publicación bloqueada")
+    if estado == "dt":
+        return _("Cita retirada por su autor")
+    nombre = " ".join(str(q.get("n") or "").split())
+    clase = q.get("k")
+    if clase == "feed":
+        return _("Cita el feed {0}").format(nombre).strip()
+    if clase == "lista":
+        return _("Cita la lista {0}").format(nombre).strip()
+    if clase == "pack":
+        return _("Cita el paquete de inicio {0}").format(nombre).strip()
+    if clase == "labeler":
+        return _("Cita el servicio de moderación {0}").format(nombre).strip()
+    handle = str(q.get("h") or "")
+    autor = nombre or (("@" + handle) if handle else "")
+    if nombre and handle and con_usuario:
+        autor = f"{nombre} (@{handle})"
+    if not autor:
+        return _("Cita") if q.get("u") else ""
+    texto = " ".join(str(q.get("tx") or "").split())
+    salida = _("Cita de {0}: {1}").format(autor, texto) if texto else _("Cita de {0}").format(autor)
+    n = int(q.get("m") or 0)
+    if n:
+        salida += " " + (_("(con 1 adjunto)") if n == 1 else _("(con {0} adjuntos)").format(n))
+    return salida
+
+
+def incorporar_cita(valores: dict, cita: str, plantilla: str) -> dict:
+    """Pone la cita en el campo {quote} y, si la plantilla no lo usa, la añade al final del texto
+    para que se lea igualmente (las plantillas personalizadas antiguas no conocen {quote})."""
+    valores["quote"] = cita or ""
+    if cita and "{quote}" not in (plantilla or ""):
+        cuerpo = (valores.get("content") or "").rstrip()
+        sep = "" if not cuerpo else (" " if cuerpo[-1] in ".!?…:" else ". ")
+        valores["content"] = cuerpo + sep + cita
+    return valores
+
+
+def leer_cita_guardada(tabla: str, db_id: str) -> dict:
+    """Cita legible ya guardada de una publicación: quote_json (W Social) o mod_json["qv"]
+    (Bluesky). Consulta por clave primaria: barata incluso al pintar la lista."""
+    try:
+        from app.core.database import db
+        if tabla == "wsocial_posts":
+            fila = db.query_one("SELECT COALESCE(quote_json,'') FROM wsocial_posts WHERE id = ?", (db_id,))
+            return json.loads(fila[0]) if fila and fila[0] else {}
+        if tabla == "bluesky_posts":
+            fila = db.query_one("SELECT COALESCE(mod_json,'') FROM bluesky_posts WHERE id = ?", (db_id,))
+            d = json.loads(fila[0]) if fila and fila[0] else {}
+            return d.get("qv") or {} if isinstance(d, dict) else {}
+    except Exception:
+        pass
+    return {}

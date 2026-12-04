@@ -296,6 +296,13 @@ del elemento actual y el total, como en TWBlue ("Inicio, 3 de 120"); se desactiv
   cuenta marcando "Soy moderador o administrador". Submenú con informes (sin resolver, resueltos o
   **todos**, este último con Mastodon 4.6+), cuentas, dominios, IPs, tendencias por aprobar y
   estadísticas.
+- **Con Mastodon 5.0 o posterior** (solo si tu servidor ya lo tiene; con versiones anteriores todo
+  funciona como siempre):
+  - Si en *Preferencias → Mastodon* quitas de Inicio los impulsos o las respuestas, es el propio
+    servidor quien los quita, así que cada carga de Inicio llega completa con lo que sí quieres ver.
+  - Mastodon 5.0 oculta por defecto **tus propios impulsos** en Inicio. Si tu servidor lo hace, la
+    aplicación te avisa una vez: los verás en Enviados y en tu perfil, y se cambia en la web de tu
+    servidor (*Preferencias → Apariencia*).
 
 ## 6. Bluesky
 
@@ -347,6 +354,14 @@ nada y no gasta conexión), y en cuanto vuelvas a iniciar sesión todo retoma so
   la casilla **"Decir a quién responde al principio del texto"** lo antepone sin tocar la
   plantilla. Si la original es tuya se lee **"En respuesta a ti"**, y si no se puede saber (por
   ejemplo, está borrada) no se inventa nada. La **bandeja de entrada** lo lee igual que el buffer.
+- **Publicaciones citadas:** cuando una publicación cita a otra, la lista lo dice y **la lee**:
+  *"Cita de Europa Press (@europapress.es): texto de la cita"* (y cuántos adjuntos lleva). Si la
+  cita no se puede ver se avisa (*eliminada o no disponible*, *bloqueada* o *retirada por su
+  autor*), y si cita un feed, una lista o un paquete de inicio se dice cuál. La cita se lee al final
+  del texto; si prefieres tenerla en su **propia columna**, añade el campo **{quote}** a la
+  plantilla de lectura (hay un modelo "Con la cita en su columna"). En el panel de detalles sale
+  completa, con su autor, debajo de la publicación. Las citas que tus ajustes de moderación ocultan
+  siguen ocultas.
 - **Al responder (Ctrl+R):** la ventana se titula **"Responder a [nombre]"** y, con Mayúsculas+Tab
   desde el texto, el campo **"Respondiendo a"** te lee la publicación a la que contestas y **quién
   recibirá el aviso**. En Bluesky no hacen falta menciones: el servidor avisa de tu respuesta a los
@@ -458,6 +473,8 @@ nuevo el usuario y la contraseña de aplicación.
   Social*: cómo se lee una republicación, el campo **{reply_to}** de la plantilla y la casilla para
   decir a quién responde al principio del texto. El visor de conversación también empieza en la
   publicación desde la que lo abriste y dice a quién responde cada mensaje.
+- **Publicaciones citadas:** como en Bluesky, se lee de quién es la cita y qué dice (campo
+  **{quote}** de la plantilla, o al final del texto si la plantilla no lo usa).
 - **Al responder:** igual que en Bluesky, la ventana se titula "Responder a [nombre]" y el campo
   **"Respondiendo a"** (Mayúsculas+Tab desde el texto) dice a qué publicación contestas y quién
   recibirá el aviso. El servidor de W sigue la misma regla que Bluesky: avisa a los autores de
@@ -790,6 +807,29 @@ el artículo completo se pide primero al propio servidor, que usa sus reglas de 
   **notas de voz** (grabar, cancelar; opción de autoreproducción **en cadena** de las que
   llegan), mensajes **programados** y **streaming sin descargar** de audio/vídeo. **@mención**
   con Ctrl+Espacio; **temas de foro** navegables por tema.
+- **Grupos con temas (foros):** al abrir un supergrupo con temas se muestra primero la **lista de
+  temas**, cada uno con sus mensajes sin leer (y si está fijado o cerrado), con el foco en el
+  primero que tenga algo pendiente. Al elegir uno se **descargan sus mensajes**, el foco va a su
+  **primer mensaje sin leer**, el título de la ventana dice *Tema: nombre* y **lo que envíes
+  (texto, archivos o álbumes) se publica dentro de ese tema**; lo que lees se marca leído solo en
+  ese tema. *"Todos los temas"* vuelve a la vista completa. La lista se vuelve a abrir desde
+  *Más acciones → Temas del foro*, y se puede desactivar que salga sola en *Preferencias >
+  Telegram*.
+- **Archivados:** cada cuenta tiene la categoría **Archivados** en el árbol. Los chats archivados
+  solo salen ahí (y en las carpetas que los incluyan), no en *Todos*, *No leídos* ni en los
+  tipos, y sus no leídos no cuentan en el total de la cuenta, como en la app oficial. El menú del
+  chat ofrece **"Archivar este chat"** o **"Desarchivar este chat"** según corresponda.
+- **Sincronizado con tus otros dispositivos:** si lees, silencias o archivas un chat en el móvil
+  u otro cliente, la lista lo refleja al momento. Los chats **silenciados** (también los que lo
+  están por el ajuste general de Telegram para privados, grupos o canales) **no suenan ni se
+  anuncian** al recibir mensajes.
+- **Carpetas por tipo:** las carpetas de Telegram que incluyen chats por tipo (contactos, no
+  contactos, grupos, canales, bots, sin silenciados, solo no leídos…) muestran todos sus chats,
+  no solo los añadidos a mano.
+- **Al abrir un chat con muchos mensajes sin leer** se descargan todos ellos (con margen), para
+  que caigas en el primero sin leer aunque sean más de 50.
+- **Propiedades del chat:** la pestaña *Información* muestra el **enlace del chat** (t.me o de
+  invitación) y el botón **"Copiar enlace del chat" (Alt+L)** lo copia.
 - **Buscar en el chat (botón "Buscar…", Alt+B):** los resultados dicen **qué adjunto es y cómo se
   llama** junto a su texto o pie (*[Documento: acta.pdf] El acta de ayer*), no solo "documento".
   **"Ir al mensaje en la conversación"** te lleva al mensaje exacto y **la búsqueda se recuerda**:
@@ -1223,7 +1263,23 @@ En Linux la aplicación tiene su propia ventana, hecha con **GTK 4** y pensada p
 mismo núcleo, las mismas cuentas, la misma configuración y los mismos datos que en Windows; cambian la
 ventana, la voz (Orca o speech-dispatcher) y el audio (GStreamer en lugar de BASS).
 
-**Instalar:**
+**Instalar con un paquete (lo más fácil, EXPERIMENTAL):** cada release trae dos paquetes que se
+instalan como cualquier programa y traen solas las dependencias del sistema:
+
+- **Debian, Ubuntu, Linux Mint y derivadas:** `socialrss_X.Y.Z_all.deb`. Ábrelo con tu instalador de
+  programas o instálalo con `sudo apt install ./socialrss_X.Y.Z_all.deb`.
+- **Fedora y derivadas:** `socialrss-X.Y.Z-1.noarch.rpm`. Instálalo con
+  `sudo dnf install ./socialrss-X.Y.Z-1.noarch.rpm`.
+
+Al instalarse, el paquete descarga las bibliotecas de Python que tu distribución no trae (tarda unos
+minutos y necesita conexión); si no había conexión, termina después con `sudo /opt/socialrss/preparar.sh`.
+El programa queda en `/opt/socialrss`, se arranca con `socialrss` o desde el menú, y tus datos van a
+`~/.local/share/socialrss`. Para actualizar, instala el paquete de la versión nueva igual que el primero
+(tus cuentas y datos se conservan). Se desinstala con `sudo apt remove socialrss` o
+`sudo dnf remove socialrss`. Hace falta Python 3.12 o posterior (Ubuntu 24.04, Debian 13, Fedora 40 o
+más nuevas). Son paquetes nuevos: si algo falla al instalarlos, cuéntanoslo.
+
+**Instalar a mano (sin permisos de administrador):**
 
 1. Instala los paquetes del sistema: GTK 4.14 o posterior, PyGObject, GStreamer (base, good, bad y
    ugly) y AT-SPI. Las órdenes exactas para Debian y Ubuntu, Fedora y Arch están en el README del

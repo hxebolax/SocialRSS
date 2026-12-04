@@ -44,6 +44,11 @@ class _Mf_app_despacho:
         FROM telegram_chats WHERE account_id = ?
         """
         params = [acc]
+        # Los archivados solo salen en su categoría (y en las carpetas que los incluyan).
+        if self.active_timeline_type == "archived":
+            sql += " AND COALESCE(archived, 0) = 1"
+        elif not str(self.active_timeline_type).startswith("folder:"):
+            sql += " AND COALESCE(archived, 0) = 0"
         if self.active_timeline_type == "unread":
             sql += " AND unread_count > 0"
         elif self.active_timeline_type in ("private", "bot", "group", "supergroup", "channel"):
@@ -409,6 +414,11 @@ class _Mf_app_despacho:
         FROM telegram_chats WHERE account_id = ?
         """
         params = [self.active_telegram_account_id]
+        # Los archivados solo salen en su categoría (y en las carpetas que los incluyan).
+        if self.active_timeline_type == "archived":
+            sql += " AND COALESCE(archived, 0) = 1"
+        elif not str(self.active_timeline_type).startswith("folder:"):
+            sql += " AND COALESCE(archived, 0) = 0"
         if self.active_timeline_type == "unread":
             sql += " AND unread_count > 0"
         elif self.active_timeline_type in ("private", "bot", "group", "supergroup", "channel"):
@@ -747,15 +757,25 @@ class _Mf_app_despacho:
             return
         wx.CallAfter(self._programar_refresco_chats_telegram)
 
+    def _on_telegram_chat_updated(self, account_id, chat_id):
+        # Estado del chat cambiado en otro dispositivo (leído, silenciado, archivado): refrescar
+        # la lista (coalescido, sin mover el foco).
+        if account_id != self.active_telegram_account_id:
+            return
+        wx.CallAfter(self._programar_refresco_chats_telegram)
+
     def _anunciar_mensaje_telegram(self, account_id, chat_id):
         """Anuncia por voz el mensaje nuevo (remitente y texto), salvo los tuyos. SOLO en chats
         de USUARIO (privados/bots): nunca en grupos, supergrupos ni canales (serían un goteo
         constante). Con anti-saturación. Respeta 'Anunciar mensajes nuevos por voz'."""
         # Solo conversaciones individuales (con una persona o un bot), no grupales/canales.
         fila_tipo = db.query_one(
-            "SELECT chat_type FROM telegram_chats WHERE account_id = ? AND chat_id = ?",
+            "SELECT chat_type, COALESCE(muted, 0) FROM telegram_chats WHERE account_id = ? AND chat_id = ?",
             (account_id, chat_id))
         if not fila_tipo or fila_tipo[0] not in ("private", "bot"):
+            return
+        # Un chat silenciado no se anuncia (tampoco suena).
+        if fila_tipo[1]:
             return
         import time as _t
         ahora = _t.time()

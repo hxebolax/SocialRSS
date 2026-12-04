@@ -59166,6 +59166,116 @@ msgstr "There is a new version: {r} (you have {l})."
 msgid "¿Abrir la página de descargas?"
 msgstr "Open the downloads page?"
 
+msgid "(con 1 adjunto)"
+msgstr "(with 1 attachment)"
+
+msgid "(con {0} adjuntos)"
+msgstr "(with {0} attachments)"
+
+msgid "Abrir la lista de temas en los foros"
+msgstr "Open the topic list in forums"
+
+msgid "Al abrir un grupo con temas (foro), mostrar primero la lista de temas"
+msgstr "When opening a group with topics (forum), show the topic list first"
+
+msgid ""
+"Al entrar en un supergrupo con temas se abre la lista de temas con el foco "
+"en el primero que tenga mensajes sin leer. Al elegir uno se descargan sus "
+"mensajes, el foco va a su primer mensaje sin leer y lo que escribas se "
+"publica dentro de ese tema."
+msgstr ""
+"When you enter a supergroup with topics, the topic list opens with the focus"
+" on the first one that has unread messages. When you choose one, its "
+"messages are downloaded, the focus goes to its first unread message and "
+"whatever you write is posted inside that topic."
+
+msgid "Archi_var o desarchivar el chat"
+msgstr "Archi_ve or unarchive the chat"
+
+msgid "Cita de una publicación bloqueada"
+msgstr "Quote of a blocked post"
+
+msgid "Cita de una publicación eliminada o no disponible"
+msgstr "Quote of a deleted or unavailable post"
+
+msgid "Cita el feed {0}"
+msgstr "Quotes the feed {0}"
+
+msgid "Cita el paquete de inicio {0}"
+msgstr "Quotes the starter pack {0}"
+
+msgid "Cita el servicio de moderación {0}"
+msgstr "Quotes the moderation service {0}"
+
+msgid "Cita la lista {0}"
+msgstr "Quotes the list {0}"
+
+msgid "Cita retirada por su autor"
+msgstr "Quote removed by its author"
+
+msgid ""
+"Copia al portapapeles el enlace público del chat (t.me) o, si no tiene "
+"nombre público, su enlace de invitación cuando puedes verlo."
+msgstr ""
+"Copies the chat's public link (t.me) to the clipboard or, if it has no "
+"public name, its invite link when you can see it."
+
+msgid "Copiar en&lace del chat"
+msgstr "Copy chat &link"
+
+msgid "Copiar enlace del chat"
+msgstr "Copy chat link"
+
+msgid "Desarchivar este chat"
+msgstr "Unarchive this chat"
+
+msgid "Enlace del chat copiado"
+msgstr "Chat link copied"
+
+msgid "Enlace: {e}"
+msgstr "Link: {e}"
+
+msgid ""
+"Esta copia está instalada como paquete .deb: descarga el paquete nuevo "
+"(.deb) de la página de descargas e instálalo con sudo apt install ./ seguido"
+" del nombre del archivo, o ábrelo con tu instalador de programas. Tus datos "
+"y cuentas se conservan."
+msgstr ""
+"This copy is installed as a .deb package: download the new package (.deb) "
+"from the downloads page and install it with sudo apt install ./ followed by "
+"the file name, or open it with your software installer. Your data and "
+"accounts are kept."
+
+msgid ""
+"Esta copia está instalada como paquete .rpm: descarga el paquete nuevo "
+"(.rpm) de la página de descargas e instálalo con sudo dnf install ./ seguido"
+" del nombre del archivo. Tus datos y cuentas se conservan."
+msgstr ""
+"This copy is installed as an .rpm package: download the new package (.rpm) "
+"from the downloads page and install it with sudo dnf install ./ followed by "
+"the file name. Your data and accounts are kept."
+
+msgid "Este chat no tiene un enlace que puedas compartir."
+msgstr "This chat has no link you can share."
+
+msgid "Tema desfijado."
+msgstr "Topic unpinned."
+
+msgid "Tema reabierto."
+msgstr "Topic reopened."
+
+msgid ""
+"Tu servidor de Mastodon oculta tus propios impulsos en Inicio. Los verás en "
+"Enviados y en tu perfil. Puedes cambiarlo en la web de tu servidor: "
+"Preferencias, Apariencia."
+msgstr ""
+"Your Mastodon server hides your own boosts in Home. You will see them in "
+"Sent and on your profile. You can change this on your server's website: "
+"Preferences, Appearance."
+
+msgid "cerrado"
+msgstr "closed"
+
 #~ msgid "&Chats (Espacio marca o desmarca; puedes elegir varios):"
 #~ msgstr "&Chats (Mark or uncheck space; you can choose several):"
 

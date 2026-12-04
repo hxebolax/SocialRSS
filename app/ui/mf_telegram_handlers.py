@@ -636,13 +636,15 @@ class _Mf_telegram_handlers:
 
             # Estado actual para que el menú sea DINÁMICO y específico por tipo de chat.
             est = db.query_one(
-                "SELECT unread_count, muted, pinned, chat_type, COALESCE(blocked,0) FROM telegram_chats WHERE id = ?",
+                "SELECT unread_count, muted, pinned, chat_type, COALESCE(blocked,0), COALESCE(archived,0) "
+                "FROM telegram_chats WHERE id = ?",
                 (f"{self.active_telegram_account_id}:{chat_id}",))
             unread = (est[0] if est else 0) or 0
             muted = bool(est[1]) if est else False
             pinned = bool(est[2]) if est else False
             tipo = (est[3] if est else "private") or "private"
             blocked = bool(est[4]) if est else False
+            archivado = bool(est[5]) if est else False
             es_usuario = tipo in ("private", "bot")
             es_grupo = tipo in ("group", "supergroup")
             es_canal = tipo == "channel"
@@ -660,14 +662,14 @@ class _Mf_telegram_handlers:
             item_pin = menu.Append(wx.ID_ANY, _("Desfijar de la lista") if pinned else _("Fijar en la lista"))
             self.Bind(wx.EVT_MENU, lambda evt, c=chat_id: self._on_telegram_chat_accion(c, "fijar"), item_pin)
 
-            # Archivar / Desarchivar: Telegram no nos da de forma fiable si el chat ya está archivado,
-            # así que se ofrecen ambas en un submenú (la que no aplique simplemente no hace nada).
-            submenu_arch = wx.Menu()
-            it_arch = submenu_arch.Append(wx.ID_ANY, _("Archivar este chat"))
-            self.Bind(wx.EVT_MENU, lambda evt, c=chat_id: self._on_telegram_chat_accion(c, "archivar"), it_arch)
-            it_desarch = submenu_arch.Append(wx.ID_ANY, _("Sacar del archivo"))
-            self.Bind(wx.EVT_MENU, lambda evt, c=chat_id: self._on_telegram_chat_accion(c, "desarchivar"), it_desarch)
-            menu.AppendSubMenu(submenu_arch, _("Archivar / desarchivar"))
+            # Archivar / Desarchivar: una sola opción según el estado real (se sincroniza con
+            # el servidor y en vivo con los demás dispositivos).
+            if archivado:
+                it_arch = menu.Append(wx.ID_ANY, _("Desarchivar este chat"))
+                self.Bind(wx.EVT_MENU, lambda evt, c=chat_id: self._on_telegram_chat_accion(c, "desarchivar"), it_arch)
+            else:
+                it_arch = menu.Append(wx.ID_ANY, _("Archivar este chat"))
+                self.Bind(wx.EVT_MENU, lambda evt, c=chat_id: self._on_telegram_chat_accion(c, "archivar"), it_arch)
 
             # En canales/supergrupos, vaciar borra los mensajes PARA TODOS y exige ser admin (lo dice
             # la etiqueta); en privados y grupos básicos vacía tu historial.

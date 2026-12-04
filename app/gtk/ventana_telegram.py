@@ -471,9 +471,9 @@ class _TelegramMixin:
             llamada, textos = (lambda: telegram_service.fijar_chat(acc, cid, fijar=nuevo),
                                (_("Chat fijado"), _("Chat desfijado")))
         else:
-            nuevo = True
-            llamada, textos = (lambda: telegram_service.archivar_chat(acc, cid, archivar=True),
-                               (_("Chat archivado"), ""))
+            nuevo = not info.get("archivado")
+            llamada, textos = (lambda: telegram_service.archivar_chat(acc, cid, archivar=nuevo),
+                               (_("Chat archivado"), _("Chat desarchivado")))
 
         def _fin(res, err):
             if err:
@@ -529,6 +529,8 @@ class _TelegramMixin:
             lineas = [info["title"], _(datos_telegram.TIPOS_CHAT.get(info["type"], info["type"]))]
             if info.get("username"):
                 lineas.append(info["username"])
+            if info.get("enlace"):
+                lineas.append(_("Enlace: {e}").format(e=info["enlace"]))
             if info.get("estado"):
                 lineas.append(info["estado"])
             if info.get("members_count"):
@@ -577,7 +579,8 @@ class _TelegramMixin:
     # ------------------------------------------------------------------ refrescos y lectura
     def _tg_refrescar_chats(self, account_id: int):
         n = self.nodo_actual
-        if n is not None and n.servicio == "telegram" and n.account_id == account_id and n.timeline in ("chats", "unread"):
+        if (n is not None and n.servicio == "telegram" and n.account_id == account_id
+                and n.timeline in ("chats", "unread", "archived")):
             obj = self._fila_actual()
             self.cargar_lista(conservar_id=obj.fila.id if obj else None, incremental=True)
 
@@ -586,7 +589,7 @@ class _TelegramMixin:
         n = self.nodo_actual
         if n is None or n.servicio != "telegram" or n.account_id != account_id:
             return
-        if n.timeline in ("chats", "unread"):
+        if n.timeline in ("chats", "unread", "archived"):
             return self._tg_refrescar_chats(account_id)
         if datos_telegram.id_de_chat(n.timeline) != chat_id:
             return
@@ -627,6 +630,8 @@ class _TelegramMixin:
             event_bus.subscribe("telegram_new_message", self._tg_ev_mensaje)
             event_bus.subscribe("telegram_message_edited", self._tg_ev_cambio)
             event_bus.subscribe("telegram_messages_deleted", self._tg_ev_cambio)
+            # Leído, silenciado o archivado desde otro dispositivo.
+            event_bus.subscribe("telegram_chat_updated", self._tg_ev_cambio)
         if not config.get("gtk", "telegram_realtime", True) or not telegram_service.credenciales_configuradas():
             return
         for acc_id, _n in datos_telegram.cuentas():
@@ -643,6 +648,7 @@ class _TelegramMixin:
             event_bus.unsubscribe("telegram_new_message", self._tg_ev_mensaje)
             event_bus.unsubscribe("telegram_message_edited", self._tg_ev_cambio)
             event_bus.unsubscribe("telegram_messages_deleted", self._tg_ev_cambio)
+            event_bus.unsubscribe("telegram_chat_updated", self._tg_ev_cambio)
 
     def _tg_ev_mensaje(self, account_id, chat_id):
         llamar_en_ui(self._tg_novedad, account_id, chat_id, True)
@@ -665,7 +671,7 @@ class _TelegramMixin:
         n = self.nodo_actual
         if n is not None and n.servicio == "telegram" and n.account_id == account_id:
             abierto = datos_telegram.id_de_chat(n.timeline)
-            if n.timeline in ("chats", "unread") or abierto in info["chats"]:
+            if n.timeline in ("chats", "unread", "archived") or abierto in info["chats"]:
                 obj = self._fila_actual()
                 self.cargar_lista(conservar_id=obj.fila.id if obj else None, incremental=True)
         self._tg_anunciar(account_id, info["nuevos"])
@@ -682,13 +688,13 @@ class _TelegramMixin:
         for chat_id in dict.fromkeys(chats_nuevos):
             fila = db.query_one(
                 "SELECT m.sender_name, COALESCE(m.text, ''), COALESCE(m.media_type, ''), COALESCE(m.outgoing, 0), "
-                "COALESCE(c.chat_type, ''), COALESCE(c.title, '') FROM telegram_messages m "
+                "COALESCE(c.chat_type, ''), COALESCE(c.title, ''), COALESCE(c.muted, 0) FROM telegram_messages m "
                 "LEFT JOIN telegram_chats c ON c.account_id = m.account_id AND c.chat_id = m.chat_id "
                 "WHERE m.account_id = ? AND m.chat_id = ? ORDER BY m.message_id DESC LIMIT 1", (account_id, chat_id))
             if not fila or fila[3]:
                 continue
-            quien, texto, medio, _saliente, tipo, titulo = fila
-            if chat_id != abierto and tipo not in ("private", "bot"):
+            quien, texto, medio, _saliente, tipo, titulo, silenciado = fila
+            if chat_id != abierto and (tipo not in ("private", "bot") or silenciado):
                 continue
             cuerpo = " ".join(texto.split())[:300] or datos_telegram.etiqueta_media(medio)
             speak(f"{quien or titulo}: {cuerpo}", interrupt=False)

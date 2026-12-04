@@ -131,9 +131,12 @@ def _fila_post(r, yo: str, account_id: int) -> Fila:
                        "n_impulsos": nreposts + ncitas, "n_favoritos": nlikes, "etiquetas": etiquetas,
                        "es_respuesta": bool(padre), "propio": handle.lower() == yo, "cita": cita,
                        "indicadores_fijos": ([_("Respuesta")] if padre else []) + ([_("Cita")] if cita else [])})
+    # La cita legible (de quién y qué dice); si no se sabe, el adjunto dice solo «Cita».
+    from app.core.at_lectura import texto_cita, leer_cita_guardada
+    cita_txt = texto_cita(leer_cita_guardada("bluesky_posts", dbid)) if cita else ""
     return con_plantilla(fila, "bluesky_post", campos_post_at(
-        autor, handle, contenido, repost_por, describir_adjuntos_at(media, bool(cita)), etiquetas, nlikes, nreposts,
-        nresp, ncitas, False))
+        autor, handle, contenido, repost_por, describir_adjuntos_at(media, bool(cita) and not cita_txt), etiquetas,
+        nlikes, nreposts, nresp, ncitas, False, cita=cita_txt, clave="bluesky_post"))
 
 
 def listar(account_id: int, timeline: str, limite: int = 200) -> List[Fila]:

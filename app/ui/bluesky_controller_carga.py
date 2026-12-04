@@ -186,18 +186,24 @@ class _CargaMixin:
                     etq = _("Imagen")
                 etq += (": " + alt) if alt else (" " + _("(sin descripción)"))
                 partes_media.append(etq)
-        if quote_uri:
+        cita_txt = ""
+        if quote_uri or datos_mod.get("qv"):
             # La publicación CITADA se modera por su cuenta (B13).
             mc = moderar_cita(datos_mod, prefs_mod)
             if mc and (mc.get("difuminar") or mc.get("filtrar")):
                 partes_media.append(_("Cita oculta: {0}").format(mc.get("motivo") or ""))
             else:
-                partes_media.append(_("Cita"))
+                # De quién es y qué dice (antes solo se decía «Cita», sin más).
+                from app.core.at_lectura import texto_cita
+                cita_txt = texto_cita(datos_mod.get("qv"), con_usuario=True)
+                if not cita_txt:
+                    partes_media.append(_("Cita"))
         media_desc = ". ".join(partes_media)
         if mod["difuminar"] and not revelado:
             cuerpo = texto_aviso(mod)
             media_desc = ""  # los adjuntos difuminados tampoco se describen
             media_ev = None
+            cita_txt = ""
         valores = {
             "author": base["author"],
             "username": base["username"],
@@ -212,6 +218,10 @@ class _CargaMixin:
             "language": langs or "",
             "_mod_filtrar": filtrar,
         }
+        from app.core.at_lectura import incorporar_cita
+        from app.core.plantillas import definicion
+        incorporar_cita(valores, cita_txt, config.get("accessibility", "bluesky_post", "")
+                        or definicion("bluesky_post")["default"])
         if mod["avisar"] and mod["alertas"] and (revelado or not mod["difuminar"]):
             valores["content"] = _("[Aviso: {0}] ").format(", ".join(mod["alertas"])) + valores["content"]
         texto_filtro = f"{autor or ''} {handle or ''} {repost_by or ''}"

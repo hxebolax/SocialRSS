@@ -47,8 +47,17 @@ def test_arbol_de_cuentas_y_buffers(cuenta):
     raiz = dt.construir_nodos()
     assert raiz.servicio == "telegram" and not raiz.listable
     mia = next(c for c in raiz.hijos if c.account_id == cuenta)
-    assert [h.timeline for h in mia.hijos] == ["chats", "unread"]
+    assert [h.timeline for h in mia.hijos] == ["chats", "unread", "archived"]
     assert all(h.listable and h.servicio == "telegram" for h in mia.hijos)
+
+
+def test_archivados_solo_en_su_buffer(cuenta):
+    db.execute("UPDATE telegram_chats SET archived = 1 WHERE id = ?", (f"{ACC}:{CANAL}",))
+    assert "Noticias" not in [f.autor for f in dt.listar(cuenta, "chats")]
+    assert "Noticias" not in [f.autor for f in dt.listar(cuenta, "unread")]
+    assert [f.autor for f in dt.listar(cuenta, "archived")] == ["Noticias"]
+    assert dt.info_chat(cuenta, CANAL)["archivado"] is True
+    db.execute("UPDATE telegram_chats SET archived = 0 WHERE id = ?", (f"{ACC}:{CANAL}",))
 
 
 def test_chats_fijados_primero_y_con_su_estado(cuenta):

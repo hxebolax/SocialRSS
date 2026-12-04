@@ -15,6 +15,7 @@ Qué se guarda (claves cortas para no inflar la base de datos):
 - f, mu, bl, bb: sigues al autor / lo has silenciado / lo bloqueas / te bloquea.
 - q:   la publicación CITADA con lo mismo (u, d, tx, t, lg, f, l, al, alt, ext, ralt, rext,
        mu, bl, bb) o {"blk": True, ...} si no se puede ver (bloqueo).
+- qv:  la cita para LEERLA (u, h, n, tx, m, k, e; ver app.core.at_lectura.datos_cita).
 - rp:  en un FeedViewPost que es respuesta: autores del padre y de la raíz y si los sigues
        ({"pd", "pf", "rd", "rf"}), para las preferencias de Inicio (feedViewPref).
 
@@ -221,6 +222,11 @@ def extraer_datos_post(post, feed_item=None) -> dict:
             d["q"] = q
     elif "external" in tipo:
         d["ext"] = _tarjeta(_g(embed, "external", default=None))
+    # Cita para LEERLA (autor, texto, adjuntos o por qué no se ve): "qv".
+    from app.core.at_lectura import datos_cita
+    qv = datos_cita(embed)
+    if qv:
+        d["qv"] = qv
     # Contexto de respuesta del FeedViewPost (autores del padre y de la raíz).
     reply = _g(feed_item, "reply", default=None) if feed_item is not None else None
     if reply is not None:

@@ -568,9 +568,12 @@ class _ConvExtrasMixin:
             return
 
         reply_to = self._reply_to
+        # Con un tema del foro abierto, lo escrito se publica DENTRO de ese tema.
+        tema = getattr(self, "_tema_filtro", None)
 
         def _bg(ctx):
-            return telegram_service.enviar_mensaje(self.account_id, self.chat_id, texto, reply_to=reply_to)
+            return telegram_service.enviar_mensaje(self.account_id, self.chat_id, texto, reply_to=reply_to,
+                                                   tema=tema)
 
         def _finish(res, err):
             if err:

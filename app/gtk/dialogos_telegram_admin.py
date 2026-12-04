@@ -357,8 +357,9 @@ class DialogoTemasTG(DialogoLista):
             if err:
                 self.mostrar_estado(_("No se pudieron cargar los temas: {e}").format(e=err))
                 return
+            from app.services.telegram.telegram_estado import etiqueta_tema
             self.items = res or []
-            self.lista.poner([t["title"] for t in self.items])
+            self.lista.poner([etiqueta_tema(t) for t in self.items])
             self.mostrar_estado(_("{n} temas").format(n=len(self.items)) if self.items else _("Este chat no tiene temas."))
             self.lista.enfocar()
         ejecutar(lambda: telegram_service.obtener_temas(self.account_id, self.chat_id), _fin)
@@ -379,16 +380,19 @@ class DialogoTemasTG(DialogoLista):
                 lambda _r: self._cargar()), valor=t["title"])
 
     def _cerrar(self):
+        # Alterna según el estado real del tema (antes siempre cerraba).
         t = self._actual()
         if t:
-            _hacer(self, lambda: telegram_service.cerrar_tema(self.account_id, self.chat_id, t["id"], True),
-                   _("Tema cerrado."), lambda _r: self._cargar())
+            cerrar = not t.get("closed")
+            _hacer(self, lambda: telegram_service.cerrar_tema(self.account_id, self.chat_id, t["id"], cerrar),
+                   _("Tema cerrado.") if cerrar else _("Tema reabierto."), lambda _r: self._cargar())
 
     def _fijar(self):
         t = self._actual()
         if t:
-            _hacer(self, lambda: telegram_service.fijar_tema(self.account_id, self.chat_id, t["id"], True), _("Tema fijado."),
-                   lambda _r: self._cargar())
+            fijar = not t.get("pinned")
+            _hacer(self, lambda: telegram_service.fijar_tema(self.account_id, self.chat_id, t["id"], fijar),
+                   _("Tema fijado.") if fijar else _("Tema desfijado."), lambda _r: self._cargar())
 
     def _borrar(self):
         t = self._actual()

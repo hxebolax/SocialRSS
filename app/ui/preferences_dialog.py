@@ -596,6 +596,7 @@ class PreferencesDialog(_PrefGeneralMixin, _PrefAccMixin, _PrefServiciosMixin, _
         if hasattr(self, "cb_tg_unread_marker"):
             config.set("telegram", "show_unread_marker", self.cb_tg_unread_marker.GetValue())
             config.set("telegram", "show_unread_divider", self.cb_tg_unread_divider.GetValue())
+            config.set("telegram", "foro_abrir_temas", self.cb_tg_foro_temas.GetValue())
         if hasattr(self, "cb_tg_sync_todo"):
             config.set("telegram", "sincronizar_todo_al_abrir", self.cb_tg_sync_todo.GetValue())
         config.set("telegram", "max_messages_per_chat", int(self.spin_max_tg_msgs.GetValue()))

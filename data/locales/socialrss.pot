@@ -57354,3 +57354,122 @@ msgstr ""
 msgid "¿Abrir la página de descargas?"
 msgstr ""
 
+#: app/core/at_lectura.py:354
+msgid "(con 1 adjunto)"
+msgstr ""
+
+#: app/core/at_lectura.py:354
+msgid "(con {0} adjuntos)"
+msgstr ""
+
+#: app/ui/prefs_servicios.py:1193
+msgid "Abrir la lista de temas en los foros"
+msgstr ""
+
+#: app/ui/prefs_servicios.py:1192
+msgid "Al abrir un grupo con temas (foro), mostrar primero la lista de temas"
+msgstr ""
+
+#: app/ui/prefs_servicios.py:1195
+msgid ""
+"Al entrar en un supergrupo con temas se abre la lista de temas con el foco "
+"en el primero que tenga mensajes sin leer. Al elegir uno se descargan sus "
+"mensajes, el foco va a su primer mensaje sin leer y lo que escribas se "
+"publica dentro de ese tema."
+msgstr ""
+
+#: app/gtk/aplicacion.py:486
+msgid "Archi_var o desarchivar el chat"
+msgstr ""
+
+#: app/core/at_lectura.py:331
+msgid "Cita de una publicación bloqueada"
+msgstr ""
+
+#: app/core/at_lectura.py:329
+msgid "Cita de una publicación eliminada o no disponible"
+msgstr ""
+
+#: app/core/at_lectura.py:337
+msgid "Cita el feed {0}"
+msgstr ""
+
+#: app/core/at_lectura.py:341
+msgid "Cita el paquete de inicio {0}"
+msgstr ""
+
+#: app/core/at_lectura.py:343
+msgid "Cita el servicio de moderación {0}"
+msgstr ""
+
+#: app/core/at_lectura.py:339
+msgid "Cita la lista {0}"
+msgstr ""
+
+#: app/core/at_lectura.py:333
+msgid "Cita retirada por su autor"
+msgstr ""
+
+#: app/ui/telegram_dialogs_admin.py:893
+msgid ""
+"Copia al portapapeles el enlace público del chat (t.me) o, si no tiene "
+"nombre público, su enlace de invitación cuando puedes verlo."
+msgstr ""
+
+#: app/ui/telegram_dialogs_admin.py:891
+msgid "Copiar en&lace del chat"
+msgstr ""
+
+#: app/ui/telegram_dialogs_admin.py:892
+msgid "Copiar enlace del chat"
+msgstr ""
+
+#: app/ui/mf_telegram_handlers.py:668
+msgid "Desarchivar este chat"
+msgstr ""
+
+#: app/ui/telegram_dialogs_admin.py:907
+msgid "Enlace del chat copiado"
+msgstr ""
+
+#: app/gtk/ventana_telegram.py:533
+msgid "Enlace: {e}"
+msgstr ""
+
+#: app/gtk/dialogo_actualizacion.py:42
+msgid ""
+"Esta copia está instalada como paquete .deb: descarga el paquete nuevo "
+"(.deb) de la página de descargas e instálalo con sudo apt install ./ seguido"
+" del nombre del archivo, o ábrelo con tu instalador de programas. Tus datos "
+"y cuentas se conservan."
+msgstr ""
+
+#: app/gtk/dialogo_actualizacion.py:46
+msgid ""
+"Esta copia está instalada como paquete .rpm: descarga el paquete nuevo "
+"(.rpm) de la página de descargas e instálalo con sudo dnf install ./ seguido"
+" del nombre del archivo. Tus datos y cuentas se conservan."
+msgstr ""
+
+#: app/ui/telegram_dialogs_admin.py:909
+msgid "Este chat no tiene un enlace que puedas compartir."
+msgstr ""
+
+#: app/gtk/dialogos_telegram_admin.py:395
+msgid "Tema desfijado."
+msgstr ""
+
+#: app/gtk/dialogos_telegram_admin.py:388
+msgid "Tema reabierto."
+msgstr ""
+
+#: app/services/mastodon/mastodon_cuentas.py:269
+msgid ""
+"Tu servidor de Mastodon oculta tus propios impulsos en Inicio. Los verás en "
+"Enviados y en tu perfil. Puedes cambiarlo en la web de tu servidor: "
+"Preferencias, Apariencia."
+msgstr ""
+
+#: app/services/telegram/telegram_estado.py:131
+msgid "cerrado"
+msgstr ""

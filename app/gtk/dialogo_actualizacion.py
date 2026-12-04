@@ -38,6 +38,14 @@ def como_actualizar_a_mano() -> str:
         return _("Esta copia está instalada como paquete de Arch Linux y se actualiza con pacman: descarga "
                  "el paquete nuevo (.pkg.tar.zst) de la página de descargas e instálalo con sudo pacman -U, "
                  "o constrúyelo con makepkg -si en la carpeta packaging/arch del repositorio.")
+    if paquete == "deb":
+        return _("Esta copia está instalada como paquete .deb: descarga el paquete nuevo (.deb) de la página "
+                 "de descargas e instálalo con sudo apt install ./ seguido del nombre del archivo, o ábrelo "
+                 "con tu instalador de programas. Tus datos y cuentas se conservan.")
+    if paquete == "rpm":
+        return _("Esta copia está instalada como paquete .rpm: descarga el paquete nuevo (.rpm) de la página "
+                 "de descargas e instálalo con sudo dnf install ./ seguido del nombre del archivo. Tus datos "
+                 "y cuentas se conservan.")
     if paquete:
         return _("Esta copia está instalada como paquete del sistema y se actualiza con el gestor de "
                  "paquetes de tu distribución.")

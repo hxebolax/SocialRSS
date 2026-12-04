@@ -77,16 +77,20 @@ def describir_adjuntos_at(media_json: str, cita: bool = False) -> str:
 
 
 def campos_post_at(autor: str, handle: str, contenido: str, repost_por: str, media: str, etiquetas: str,
-                   nlikes: int, nreposts: int, nresp: int, ncitas: int, republicaciones: bool) -> dict:
-    """Campos fijos de una publicación de Bluesky o W Social."""
+                   nlikes: int, nreposts: int, nresp: int, ncitas: int, republicaciones: bool,
+                   cita: str = "", clave: str = "") -> dict:
+    """Campos fijos de una publicación de Bluesky o W Social. `cita` es la publicación citada ya
+    legible («Cita de @x: texto»): va en {quote} o, si la plantilla `clave` no lo usa, tras el texto."""
     cuerpo = " ".join((contenido or "").split())
     if repost_por:
         cuerpo = _("[Reposteado por {0}] ").format(repost_por) + cuerpo
     cuentas = (_("{0} me gusta, {1} republicaciones, {2} respuestas, {3} citas") if republicaciones
                else _("{0} me gusta, {1} reposts, {2} respuestas, {3} citas")).format(nlikes, nreposts, nresp, ncitas)
-    return {"author": autor or handle, "username": "@" + handle if handle else "", "content": cuerpo, "media": media,
-            "cw": ", ".join(e for e in (etiquetas or "").split(",") if e), "counts": cuentas, "language": "",
-            "reply_to": ""}
+    valores = {"author": autor or handle, "username": "@" + handle if handle else "", "content": cuerpo,
+               "media": media, "cw": ", ".join(e for e in (etiquetas or "").split(",") if e), "counts": cuentas,
+               "language": "", "reply_to": ""}
+    from app.core.at_lectura import incorporar_cita
+    return incorporar_cita(valores, cita, plantilla(clave) if clave else "")
 
 
 def hora(iso: str) -> str:

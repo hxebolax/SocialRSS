@@ -109,6 +109,8 @@ ENCABEZADOS = {
     "estado": lambda: _t("Estado"),
     # Bluesky y W Social: a quién responde la publicación.
     "reply_to": lambda: _t("En respuesta a"),
+    # Bluesky y W Social: la publicación citada (autor y texto).
+    "quote": lambda: _t("Cita"),
 }
 
 
@@ -155,6 +157,14 @@ _CAMPOS_POST_AT = _CAMPOS_POST + [
 ]
 _PRESETS_POST_AT = _PRESETS_POST + [
     (lambda: _t("Con a quién responde"), "De {author}. {reply_to}. {content}. {date}. {counts}."),
+]
+# Bluesky y W Social añaden la publicación CITADA. Si la plantilla no usa {quote}, la cita se
+# lee igualmente al final del texto (app.core.at_lectura.incorporar_cita).
+_CAMPOS_POST_AT_CITA = _CAMPOS_POST_AT + [
+    ("quote", lambda: _t("publicación citada (Cita de @usuario: texto)")),
+]
+_PRESETS_POST_AT_CITA = _PRESETS_POST_AT + [
+    (lambda: _t("Con la cita en su columna"), "De {author}. {content}. {quote}. {date}. {counts}."),
 ]
 _CAMPOS_PERSONA = [
     ("display", lambda: _t("nombre mostrado")),
@@ -294,14 +304,14 @@ PLANTILLAS = [
     {
         "clave": "bluesky_post", "red": "bluesky",
         "nombre": lambda: _t("Publicaciones"),
-        "campos": _CAMPOS_POST_AT,
+        "campos": _CAMPOS_POST_AT_CITA,
         "default": "De {author}. {content}. {date}. {counts}.",
         "ejemplo": {"author": "Aurora", "username": "@aurora.bsky.social",
                     "content": "¡Buen día en Bluesky!", "date": "hace 5 minutos",
                     "indicators": "Me gusta", "media": "1 imagen", "cw": "",
                     "counts": "9 me gusta, 5 reposts, 3 respuestas, 1 cita", "language": "es",
-                    "reply_to": "En respuesta a @luis.bsky.social"},
-        "presets": _PRESETS_POST_AT,
+                    "quote": "Cita de Luis (@luis.bsky.social): ¡Qué buen día!", "reply_to": "En respuesta a @luis.bsky.social"},
+        "presets": _PRESETS_POST_AT_CITA,
     },
     {
         "clave": "bluesky_notification", "red": "bluesky",
@@ -328,14 +338,14 @@ PLANTILLAS = [
     {
         "clave": "wsocial_post", "red": "wsocial",
         "nombre": lambda: _t("Publicaciones"),
-        "campos": _CAMPOS_POST_AT,
+        "campos": _CAMPOS_POST_AT_CITA,
         "default": "De {author}. {content}. {date}. {counts}.",
         "ejemplo": {"author": "Aurora", "username": "@aurora.wsocial.eu",
                     "content": "¡Buenos días desde W Social!", "date": "hace 5 minutos",
                     "indicators": "Me gusta, Cuenta verificada", "media": "1 imagen", "cw": "",
                     "counts": "9 me gusta, 5 republicaciones, 3 respuestas, 1 cita",
-                    "language": "es", "reply_to": "En respuesta a @luis.wsocial.eu"},
-        "presets": _PRESETS_POST_AT,
+                    "language": "es", "quote": "Cita de Luis (@luis.wsocial.eu): ¡Qué buen día!", "reply_to": "En respuesta a @luis.wsocial.eu"},
+        "presets": _PRESETS_POST_AT_CITA,
     },
     {
         "clave": "wsocial_notification", "red": "wsocial",

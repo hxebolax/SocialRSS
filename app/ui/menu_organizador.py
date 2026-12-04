@@ -495,7 +495,8 @@ ESQUEMA_CONTEXTUAL = [
         "Añadir a una lista...", "Descargar...",
         # Chats (Matrix / XMPP / Bluesky)
         "Marcar como leída", "Fijar arriba", "Desfijar de arriba", "Archivar",
-        "Desarchivar", "Vaciar conversación (borrar mensajes)...",
+        "Desarchivar", "Archivar este chat", "Desarchivar este chat",
+        "Vaciar conversación (borrar mensajes)...",
         "Abandonar conversación", "Salir de la conversación", "Salir de la sala",
         "Salir y OLVIDAR la sala...", "Salir del grupo",
         "Salir y olvidar el grupo (no volver a entrar solo)",

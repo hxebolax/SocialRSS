@@ -529,9 +529,10 @@ class _ConvMensajesMixin:
             return
         cuenta, chat = self.account_id, self.chat_id
         restantes = self._restantes_no_leidos()
+        tema = getattr(self, "_tema_filtro", None)
 
         def _bg(ctx):
-            telegram_service.marcar_leido_hasta(cuenta, chat, max_id, restantes)
+            telegram_service.marcar_leido_hasta(cuenta, chat, max_id, restantes, tema=tema)
         task_manager.start_task(_bg, pass_context=True)
 
     def _persistir_leido_al_salir(self):

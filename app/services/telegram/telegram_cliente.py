@@ -3,6 +3,8 @@
 
 Mixin de TelegramService (parte de la refactorización modular).
 """
+import time
+
 from app.services.telegram.telegram_common import (
     datetime, db, event_bus, log, tg_enums)
 
@@ -59,8 +61,10 @@ class _ClienteMixin:
                 # TG-006: además del mensaje, ACTUALIZAR la lista de chats (vista previa, fecha y no
                 # leídos) y crear el chat si es desconocido; antes un mensaje nuevo no movía el diálogo.
                 self._actualizar_chat_por_mensaje(account_id, message)
-                # El sonido solo para mensajes ENTRANTES (no los propios enviados desde otro dispositivo).
-                if not getattr(message, "outgoing", False):
+                # El sonido solo para mensajes ENTRANTES (no los propios enviados desde otro
+                # dispositivo) y de chats NO silenciados: un chat silenciado no debe sonar.
+                if not getattr(message, "outgoing", False) and not self._chat_silenciado_local(
+                        account_id, getattr(getattr(message, "chat", None), "id", None)):
                     event_bus.emit("sound_trigger", "telegram_new_message")
                 event_bus.emit("telegram_new_message", account_id, getattr(message.chat, "id", None))
             except Exception as e:
@@ -111,6 +115,9 @@ class _ClienteMixin:
                     act = getattr(update, "action", None)
                     descripcion = self._descripcion_accion(act)
                     event_bus.emit("telegram_typing", account_id, chat_id, descripcion)
+                elif tipo in ("UpdateNotifySettings", "UpdateReadHistoryInbox",
+                              "UpdateReadChannelInbox", "UpdateFolderPeers"):
+                    await self._procesar_update_estado(client, account_id, update, tipo)
             except Exception as e:
                 log.debug(f"Error al procesar acción de chat: {e}")
 
@@ -176,15 +183,19 @@ class _ClienteMixin:
 
     # --- CHATS / DIÁLOGOS ---
     def cargar_chats(self, account_id: int, limit: int = 200) -> int:
-        """Descarga la lista de chats (diálogos) y los cachea. Devuelve el número guardado."""
+        """Descarga la lista de chats (diálogos, también los archivados) y los cachea. Devuelve el
+        número guardado. Lee además los ajustes GLOBALES de notificaciones, porque un chat sin
+        excepción propia está silenciado o no según el ajuste de su tipo."""
         async def _coro():
             client = await self._cliente(account_id)
+            defaults = await self._defaults_notificaciones(client)
             chats = []
             async for dialog in client.get_dialogs(limit=limit):
                 chats.append(dialog)
-            return chats
+            return chats, defaults
 
-        dialogs = self._run(_coro(), timeout=90)
+        dialogs, notif_defaults = self._run(_coro(), timeout=90)
+        ahora_ts = int(time.time())
         ids_vivos = set()
         # Tombstones: chats que el usuario borró o de los que salió. El servidor a veces sigue
         # devolviendo su diálogo (típico de canales/supergrupos), lo que hacía que "reaparecieran" al
@@ -216,7 +227,7 @@ class _ClienteMixin:
                     else:
                         # Sigue borrado: NO reinsertar (así no reaparece al actualizar).
                         continue
-                self._guardar_chat(account_id, dialog)
+                self._guardar_chat(account_id, dialog, notif_defaults=notif_defaults, ahora_ts=ahora_ts)
                 ids_vivos.add(cid)
         # PODA: quitar de la caché los chats que ya NO están en tu lista de diálogos (los que has
         # ABANDONADO o CERRADO/ELIMINADO siendo administrador, o que han desaparecido). Sin esto,
@@ -244,32 +255,46 @@ class _ClienteMixin:
         return len(dialogs)
 
     def _guardar_carpetas(self, account_id: int):
-        """Descarga las carpetas y las guarda con los ids de sus chats."""
+        """Descarga las carpetas y las guarda con los ids de sus chats: los añadidos a mano, los
+        fijados y los que entran por sus FILTROS automáticos (contactos, grupos, canales, bots...).
+        Antes solo se tenían en cuenta los añadidos a mano y una carpeta por tipo salía vacía."""
         import json
+        from app.services.telegram.telegram_estado import resolver_carpeta
+
+        def _ids(lista):
+            return [c.id for c in (lista or []) if getattr(c, "id", None) is not None]
 
         async def _coro():
             client = await self._cliente(account_id)
             carpetas = []
             for f in await client.get_folders():
-                chat_ids = []
-                for c in (getattr(f, "included_chats", None) or []):
-                    cid = getattr(c, "id", None)
-                    if cid is not None:
-                        chat_ids.append(cid)
-                carpetas.append({
-                    "id": getattr(f, "id", 0),
-                    "title": getattr(f, "name", "") or getattr(f, "title", "") or "",
-                    "chat_ids": chat_ids,
-                })
+                c = {"id": getattr(f, "id", 0),
+                     "title": getattr(f, "name", "") or getattr(f, "title", "") or "",
+                     "inc": _ids(getattr(f, "included_chats", None)),
+                     "pin": _ids(getattr(f, "pinned_chats", None)),
+                     "exc": _ids(getattr(f, "excluded_chats", None))}
+                for k in ("include_contacts", "include_non_contacts", "include_bots", "include_groups",
+                          "include_channels", "exclude_muted", "exclude_read", "exclude_archived"):
+                    c[k] = bool(getattr(f, k, False))
+                carpetas.append(c)
             return carpetas
 
         carpetas = self._run(_coro(), timeout=60)
-        db.execute("DELETE FROM telegram_folders WHERE account_id = ?", (account_id,))
-        for c in carpetas:
-            db.execute(
-                "INSERT INTO telegram_folders (id, account_id, folder_id, title, chat_ids_json) VALUES (?, ?, ?, ?, ?)",
-                (f"{account_id}:{c['id']}", account_id, c["id"], c["title"], json.dumps(c["chat_ids"]))
-            )
+        chats = [tuple(r) for r in db.query(
+            "SELECT chat_id, chat_type, COALESCE(muted, 0), COALESCE(unread_count, 0), "
+            "COALESCE(archived, 0) FROM telegram_chats WHERE account_id = ?", (account_id,))]
+        try:
+            contactos = {r[0] for r in db.query(
+                "SELECT user_id FROM telegram_contacts WHERE account_id = ?", (account_id,))}
+        except Exception:
+            contactos = set()
+        with db.transaccion():
+            db.execute("DELETE FROM telegram_folders WHERE account_id = ?", (account_id,))
+            for c in carpetas:
+                db.execute(
+                    "INSERT INTO telegram_folders (id, account_id, folder_id, title, chat_ids_json) VALUES (?, ?, ?, ?, ?)",
+                    (f"{account_id}:{c['id']}", account_id, c["id"], c["title"],
+                     json.dumps(resolver_carpeta(c, chats, contactos))))
 
     @staticmethod
     def _chat_verificado(chat) -> bool:
@@ -283,20 +308,13 @@ class _ClienteMixin:
             return False
 
     def _tipo_chat(self, chat) -> str:
+        from app.services.telegram.telegram_estado import tipo_de_chat
         try:
-            t = chat.type
-            mapa = {
-                tg_enums.ChatType.PRIVATE: "private",
-                tg_enums.ChatType.BOT: "bot",
-                tg_enums.ChatType.GROUP: "group",
-                tg_enums.ChatType.SUPERGROUP: "supergroup",
-                tg_enums.ChatType.CHANNEL: "channel",
-            }
-            return mapa.get(t, "private")
+            return tipo_de_chat(chat, tg_enums.ChatType)
         except Exception:
             return "private"
 
-    def _guardar_chat(self, account_id: int, dialog):
+    def _guardar_chat(self, account_id: int, dialog, notif_defaults=None, ahora_ts=None):
         chat = dialog.chat
         chat_id = chat.id
         title = chat.title or " ".join(filter(None, [getattr(chat, "first_name", None), getattr(chat, "last_name", None)])) or (chat.username or str(chat_id))
@@ -311,29 +329,48 @@ class _ClienteMixin:
             if media:
                 last_media = getattr(media, "value", str(media))
 
+        from app.services.telegram.telegram_estado import (
+            archivado_de_dialogo, es_foro, silenciado_de_dialogo)
         protegido = 1 if getattr(chat, "has_protected_content", False) else 0
+        tipo = self._tipo_chat(chat)
+        # Kurigram no trae Dialog.is_muted: el silencio real sale de notify_settings + ajuste global.
+        silenciado = 1 if silenciado_de_dialogo(dialog, tipo, notif_defaults, ahora_ts) else 0
+        archivado = 1 if archivado_de_dialogo(dialog) else 0
+        foro = 1 if es_foro(chat, tg_enums.ChatType) else 0
         db.execute("""
-            INSERT INTO telegram_chats (id, account_id, chat_id, title, chat_type, username, unread_count, last_message, last_message_date, pinned, muted, verified, last_media_type, protected)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO telegram_chats (id, account_id, chat_id, title, chat_type, username, unread_count, last_message, last_message_date, pinned, muted, verified, last_media_type, protected, archived, is_forum)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 title=excluded.title, chat_type=excluded.chat_type, username=excluded.username,
                 unread_count=excluded.unread_count, last_message=excluded.last_message,
                 last_message_date=excluded.last_message_date, pinned=excluded.pinned, muted=excluded.muted,
-                last_media_type=excluded.last_media_type, protected=excluded.protected
+                last_media_type=excluded.last_media_type, protected=excluded.protected,
+                archived=excluded.archived, is_forum=excluded.is_forum
         """, (
-            f"{account_id}:{chat_id}", account_id, chat_id, title, self._tipo_chat(chat),
+            f"{account_id}:{chat_id}", account_id, chat_id, title, tipo,
             getattr(chat, "username", None), dialog.unread_messages_count or 0,
             (last_msg or "").replace("\n", " ")[:200], last_date,
-            1 if dialog.is_pinned else 0, 1 if getattr(dialog, "is_muted", False) else 0,
-            1 if self._chat_verificado(chat) else 0, last_media, protegido
+            1 if dialog.is_pinned else 0, silenciado,
+            1 if self._chat_verificado(chat) else 0, last_media, protegido, archivado, foro
         ))
 
     # --- MENSAJES ---
-    def cargar_historial(self, account_id: int, chat_id: int, limit: int = 50) -> int:
-        """Descarga los últimos mensajes de un chat y los cachea."""
+    def cargar_historial(self, account_id: int, chat_id: int, limit: int = 50,
+                         thread_id: int = None) -> int:
+        """Descarga los últimos mensajes de un chat y los cachea. Con `thread_id` (tema de un
+        foro) trae los de ESE tema (get_discussion_replies); si falla, el historial general."""
         async def _coro():
             client = await self._cliente(account_id)
             mensajes = []
+            if thread_id and int(thread_id) != 1:
+                try:
+                    async for msg in client.get_discussion_replies(chat_id, int(thread_id), limit=limit):
+                        mensajes.append(msg)
+                except Exception as e:
+                    log.debug(f"No se pudo leer el tema {thread_id} de {chat_id}: {e}")
+                    mensajes = []
+                if mensajes:
+                    return mensajes
             async for msg in client.get_chat_history(chat_id, limit=limit):
                 mensajes.append(msg)
             return mensajes

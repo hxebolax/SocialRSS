@@ -1,33 +1,38 @@
 # Dependencias de SocialRSS Accessible Suite
 wxPython==4.2.4
-# Mastodon.py 2.2.1: instalable desde PyPI (pip install Mastodon.py==2.2.1). Necesaria
+# Mastodon.py: instalable desde PyPI (pip install Mastodon.py). Necesaria
 # para seguir hashtags, programar publicaciones, marcadores de lectura sincronizados,
 # historial de ediciones, tendencias de hashtags/enlaces, directorio, reportes, editar
 # perfil, etc. La 1.8.1 anterior no exponía esos endpoints.
 # 2.2.2 (2026-08): caché de la información de la instancia, timeline_is_available() y
 # parámetro limit en search. Sin cambios de firma en lo que usa la app (verificado).
 # Lo que la librería aún no envuelve (colecciones, /api/v1/profile...) va por HTTP directo.
-Mastodon.py==2.2.2
-google-genai>=1.60.0
+# 2.4.0 (2026-12): caché propia de tipos (get_type_hints) y entidades nuevas; sin cambios de
+# firma en lo que usa la app (verificado con las pruebas).
+Mastodon.py==2.4.0
+google-genai>=3.7.0
 # IA: servicios compatibles con OpenAI (OpenAI, DeepSeek, xAI/Grok, OpenRouter, Groq, Mistral) y Claude.
-openai>=1.50.0
-anthropic>=0.40.0
+openai>=3.63.0
+# anthropic 2.x usa httpx2 en vez de httpx (no le pasamos cliente propio: sin efecto).
+anthropic>=2.17.0
 # 6.0.12: corrige un AssertionError con Python 3.10+ (auditoría RSS-08).
-feedparser==6.0.12
+feedparser==6.0.14
 # Parser de respaldo de alto rendimiento: si feedparser falla o tarda, se reintenta con este.
-fastfeedparser>=0.3.0
+fastfeedparser>=0.6.5
 # Visor HTML accesible (wx.html2.WebView con documento semántico legible por NVDA/JAWS) para el
 # lector limpio de artículos. Si no está disponible, el visor degrada a wx.html2.WebView directo y,
 # en último caso, a texto, sin romper.
 wx-accessible-webview>=0.2.0
-beautifulsoup4==4.13.0
+beautifulsoup4==4.15.0
 # Saneado de HTML no confiable (artículos RSS, publicaciones) con lista blanca de
 # etiquetas/atributos. Auditoría 2026-07: sin él actúa un respaldo propio con bs4.
-nh3>=0.2.17
-requests==2.32.5
-cryptography==42.0.5
-markdown==3.6
-readability-lxml==0.8.1
+nh3>=0.3.8
+requests==2.34.2
+# atproto 0.0.75 exige cryptography<51: la 50.x es la más nueva compatible.
+cryptography==50.0.2
+markdown==3.11.4
+# OJO para pasar a Python 3.15: la 0.9 declara Requires-Python <3.15 (la 0.8.4.1 sí vale).
+readability-lxml==0.9
 # chardet lo arrastra readability-lxml; se FIJA a la 5.x porque la 7.x queda fuera del
 # rango soportado por Requests y disparaba RequestsDependencyWarning en cada arranque
 # (auditoría Bluesky §16 "Reparar Requests"). Verificado: readability funciona igual.
@@ -39,7 +44,7 @@ lxml_html_clean
 # abiertos; conserva subtítulo y párrafos que readability a veces pierde). readability-lxml queda
 # de respaldo. Se importa de forma DIFERIDA (primer uso, en un hilo de fondo). Arrastra courlan,
 # htmldate (dateparser, babel, regex, tld), justext y charset-normalizer 3.5.
-trafilatura==2.2.0
+trafilatura==2.4.0
 # mutagen: etiquetas de los MP3 de los podcasts (notas del episodio y capítulos ID3), leídas
 # solo del principio del fichero. Pura Python, sin dependencias. Import diferido.
 mutagen==1.48.1
@@ -56,25 +61,30 @@ lxml
 # por partes), errores con texto legible ("400 Codigo: mensaje"), 429 como
 # RateLimitExceededError con retry_after, uniones con $type desconocido que ya no rompen la
 # respuesta y clon del cliente de chat que comparte la sesión. Arrastra zstandard (Jetstream).
-atproto==0.0.72
+# 0.0.75 (2026-12): lexicones al día; exige cryptography<51.
+atproto==0.0.75
 # --- Telegram (cliente MTProto de usuario) ---
 # Kurigram: fork activo de Pyrogram con soporte moderno (Stories, Topics, etc.)
-kurigram>=2.2.0
+kurigram>=2.2.28
 # TgCrypto acelera el cifrado MTProto (muy recomendado por rendimiento)
 tgcrypto>=1.2.5
 # PyTgCalls: chats de voz y envío de audio en directo (usa ntgcalls; no pasa por basskit)
-py-tgcalls>=2.1.0
+# Se queda en la 2.x (probada con chats de voz reales). Para Python 3.15 hará falta la 3.x
+# (ntgcalls 2 no tiene ruedas cp315); lo que usamos (PyTgCalls, start, play con
+# MediaStream/AudioQuality, mute, unmute, leave_call) es idéntico en la 3.0.1 (comprobado).
+py-tgcalls>=2.1.0,<3
 # qrcode: generar el código QR para iniciar sesión en Telegram escaneándolo
 qrcode>=7.4.2
 # --- IRC ---
 # pydle: cliente IRC asíncrono (IRCv3.1 completo, ISUPPORT, TLS, SASL, CTCP). Python puro.
 # El extra [sasl] instala pure-sasl para la autenticación SASL de las redes modernas.
-pydle[sasl]==1.1.0
+pydle[sasl]==1.2.0
 # --- Matrix ---
 # matrix-nio: cliente Matrix asíncrono (login, sync, salas, medios, E2EE). Python puro.
 # El CIFRADO requiere python-olm (C): NO va aquí porque en Windows hay que compilarlo con
 # una receta especial -> ejecutar UNA VEZ tools/build_python_olm.bat (instala python-olm y
 # matrix-nio[e2e]). Si olm no está, Matrix funciona igual pero sin salas cifradas.
+# NO subir a 0.26: cambia python-olm por vodozemac y rompe el cifrado y la verificación actuales.
 matrix-nio==0.25.2
 # pyspellchecker: corrector ortográfico (puro Python, sin dependencias nativas)
 pyspellchecker>=0.8.0
@@ -94,7 +104,7 @@ yt-dlp>=2024.1.0
 # real: mismas lecturas que antes y API compatible con la de twikit 2.3.3. NO instalar a la vez
 # twikit y twifork (los dos proporcionan el módulo "twikit"): pip uninstall twikit antes.
 # Arrastra: httpx[socks], beautifulsoup4, lxml, pyotp, filetype, webvtt-py, m3u8, Js2Py-3.13
-twifork==2.4.0
+twifork==2.5.0
 pyotp>=2.9.0
 filetype>=1.2.0
 webvtt-py>=0.5.1
@@ -111,7 +121,7 @@ browser-cookie3>=0.20.1
 # segundo login) y se importa de forma diferida (no al arrancar). Arrastra: aiosqlite,
 # fake-useragent, loguru, py-machineid (httpx, beautifulsoup4 y pyotp ya vienen con twikit).
 # 0.20.1: arregla la cabecera x-client-transaction-id (con 0.19.1 devolvía vacío).
-twscrape>=0.20.1
+twscrape>=0.21.1
 aiosqlite>=0.17.0
 fake-useragent>=1.4.0
 loguru>=0.7.0

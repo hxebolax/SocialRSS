@@ -91,12 +91,14 @@ class _ConvAccionesMixin:
                     wx.CallAfter(self._actualizar_fila_subida, idx, nombre, pct)
             return cb
 
+        tema = getattr(self, "_tema_filtro", None)
+
         def _bg(ctx):
             for it, idx in zip(items, filas):
                 nombre = os.path.basename(it["ruta"])
                 telegram_service.enviar_archivo(
                     self.account_id, self.chat_id, it["ruta"], caption=it.get("caption", ""),
-                    tipo=it.get("tipo", "auto"), progress_cb=_hacer_cb(idx, nombre))
+                    tipo=it.get("tipo", "auto"), progress_cb=_hacer_cb(idx, nombre), tema=tema)
             return n
 
         def _finish(res, err):
@@ -147,6 +149,8 @@ class _ConvAccionesMixin:
         """Compone el título con el nombre del chat y, si lo hay, la acción transitoria
         (escribiendo…) o el estado de presencia (En línea / Última conexión…)."""
         base = _("Conversación: {0}").format(self.chat_title)
+        if getattr(self, "_tema_filtro", None) is not None and getattr(self, "_tema_titulo", ""):
+            base += " — " + _("Tema: {0}").format(self._tema_titulo)
         extra = self._accion_transitoria or self._estado_presencia
         return f"{base} — {extra}" if extra else base
 
@@ -369,8 +373,11 @@ class _ConvAccionesMixin:
                 speak(_("Seleccione al menos dos archivos para un álbum."), interrupt=True)
             else:
                 speak(_("Enviando álbum..."), interrupt=True)
+                tema = getattr(self, "_tema_filtro", None)
+
                 def _bg(ctx):
-                    return telegram_service.enviar_album(self.account_id, self.chat_id, rutas, caption=caption)
+                    return telegram_service.enviar_album(self.account_id, self.chat_id, rutas, caption=caption,
+                                                         tema=tema)
                 def _finish(res, err):
                     if err:
                         notificar(_("Error al enviar el álbum: {0}").format(err))
@@ -546,11 +553,18 @@ class _ConvAccionesMixin:
         todo = config.get("telegram", "sincronizar_todo_al_abrir", False)
         speak(_("Descargando todo el historial...") if todo else _("Descargando mensajes..."),
               interrupt=True)
+        # Con un tema del foro abierto se descargan los mensajes de ESE tema.
+        tema = getattr(self, "_tema_filtro", None)
+        # Sin "todo": los últimos 50 o, si hay más sin leer, todos ellos con margen (así el primer
+        # no leído está en la lista y la marca de lectura no se queda corta).
+        from app.services.telegram.telegram_estado import limite_historial
+        fila = db.query_one("SELECT COALESCE(unread_count, 0) FROM telegram_chats WHERE id = ?",
+                            (f"{self.account_id}:{self.chat_id}",))
+        limite = 0 if todo else limite_historial(fila[0] if fila else 0)
 
         def _bg(ctx):
-            # limit=0 = TODO el historial; si no, los últimos 50 (comportamiento clásico).
             return telegram_service.cargar_historial(self.account_id, self.chat_id,
-                                                     limit=0 if todo else 50)
+                                                     limit=limite, thread_id=tema)
 
         def _finish(res, err):
             # El diálogo pudo cerrarse mientras se descargaba: si su objeto wx ya está destruido,
@@ -564,6 +578,7 @@ class _ConvAccionesMixin:
                 self._marcar_menciones_reacciones_leidas()
                 notificar(_("{0} mensajes del historial cargados.").format(res) if todo
                           else _("Mensajes actualizados."))
+                self._enfocar_primer_no_leido_tema()
 
         task_manager.start_task(_bg, callback=_finish, pass_context=True)
 
@@ -616,10 +631,12 @@ class _ConvAccionesMixin:
         self.PopupMenu(menu)
         menu.Destroy()
 
-    def _on_temas_foro(self):
-        """Lista los temas del foro y filtra la vista para mostrar SOLO los mensajes del tema elegido
-        (o todos). Filtra lo que hay en la base; con 'Sincronizar todo el historial' tendrás el foro
-        completo por temas. No descarga por tema (kurigram no lo permite en get_chat_history)."""
+    def _on_temas_foro(self, al_abrir=False):
+        """Lista los temas del foro (con sus no leídos) y muestra SOLO los mensajes del tema elegido,
+        descargándolos del servidor; lo que escribas se publica dentro de ese tema. El foco empieza
+        en el primer tema con mensajes sin leer. `al_abrir`: llamado al abrir un foro; si se
+        cancela, se queda la vista de todos los temas."""
+        from app.services.telegram.telegram_estado import etiqueta_tema, primer_tema_no_leido
         speak(_("Cargando temas..."), interrupt=True)
         def _bg(ctx):
             return telegram_service.obtener_temas(self.account_id, self.chat_id)
@@ -631,19 +648,48 @@ class _ConvAccionesMixin:
                 return
             temas = res or []
             if not temas:
-                speak(_("Este grupo no tiene temas de foro."), interrupt=True)
+                if not al_abrir:
+                    speak(_("Este grupo no tiene temas de foro."), interrupt=True)
                 return
-            opciones = [_("Todos los temas")] + [(t.get("title") or _("(sin título)")) for t in temas]
+            opciones = [_("Todos los temas")] + [etiqueta_tema(t) for t in temas]
             dlg = wx.SingleChoiceDialog(self, _("Elige un tema para verlo (o Todos):"),
                                         _("Temas del foro"), opciones)
+            dlg.SetSelection(1 + primer_tema_no_leido(temas))
             if dlg.ShowModal() == wx.ID_OK:
                 sel = dlg.GetSelection()
-                self._tema_filtro = None if sel == 0 else temas[sel - 1].get("id")
-                self._cargar_mensajes_cache()
-                nombre = _("todos los temas") if sel == 0 else (temas[sel - 1].get("title") or "")
-                speak(_("Mostrando {0}.").format(nombre), interrupt=True)
+                self._elegir_tema(None if sel == 0 else temas[sel - 1])
             dlg.Destroy()
         task_manager.start_task(_bg, callback=_finish, pass_context=True)
+
+    def _elegir_tema(self, tema):
+        """Aplica el filtro de tema (None = todos), recarga, descarga sus mensajes y sitúa el foco
+        en su primer mensaje sin leer."""
+        self._tema_filtro = tema.get("id") if tema else None
+        self._tema_titulo = (tema.get("title") or "") if tema else ""
+        self._tema_no_leidos = int(tema.get("unread_count") or 0) if tema else 0
+        self._refrescar_titulo()
+        self._cargar_mensajes_cache()
+        nombre = _("todos los temas") if not tema else self._tema_titulo
+        speak(_("Mostrando {0}.").format(nombre), interrupt=True)
+        if tema:
+            self._descargar_historial()
+
+    def _enfocar_primer_no_leido_tema(self):
+        """Tras descargar un tema, deja el foco en su primer mensaje sin leer (según el contador
+        de no leídos del propio tema, que es independiente del resto del foro)."""
+        n = int(getattr(self, "_tema_no_leidos", 0) or 0)
+        tema = getattr(self, "_tema_filtro", None)
+        if not n or tema is None:
+            return
+        self._tema_no_leidos = 0     # solo la primera vez
+        where = " AND (thread_id = 1 OR thread_id IS NULL)" if tema == 1 else " AND thread_id = ?"
+        params = [] if tema == 1 else [tema]
+        fila = db.query_one(
+            "SELECT message_id FROM telegram_messages WHERE account_id = ? AND chat_id = ? AND outgoing = 0"
+            + where + " ORDER BY message_id DESC LIMIT 1 OFFSET ?",
+            (self.account_id, self.chat_id, *params, n - 1))
+        if fila:
+            self._ir_a_message_id(fila[0])
 
     def _on_enviar_como(self):
         """Elegir con qué perfil o canal publicar en este chat (Enviar como…)."""

@@ -1,1 +1,88 @@
 SocialRSS Accessible Suite. Novedades de la versión 1.0.31.
+
+
+TELEGRAM: FOROS, ARCHIVADOS Y ESTADO SINCRONIZADO CON TUS OTROS DISPOSITIVOS
+
+- Grupos con temas (foros): al abrir uno se muestra primero la lista de temas con sus mensajes
+  sin leer, con el foco en el primero que tenga algo pendiente. Al elegir un tema se descargan
+  sus mensajes, el foco va a su primer mensaje sin leer, el título dice el tema y lo que envías
+  (texto, archivos o álbumes) se publica dentro de ese tema. Lo leído se marca solo en ese tema.
+  Se puede desactivar en Preferencias > Telegram.
+- Arreglo: los temas de los foros salían todos como «(sin título)»; ahora se ve su nombre, si
+  están fijados o cerrados y cuántos mensajes sin leer tienen. En Linux, «Cerrar o reabrir» y
+  «Fijar o desfijar» alternan según el estado del tema (antes siempre cerraban o fijaban).
+- Arreglo: los grupos con temas se tomaban por chats privados (salían en «Privados» y «Salir»
+  intentaba borrar el historial en vez de abandonar el grupo). Ahora son supergrupos.
+- Nueva categoría «Archivados». Los chats archivados ya no se mezclan con el resto ni suman en el
+  total de no leídos de la cuenta, y el menú ofrece «Archivar este chat» o «Desarchivar este
+  chat» según corresponda (antes había que elegir a ciegas). También en Linux.
+- Arreglo: el estado «silenciado» se perdía en cada actualización de la lista. Ahora se lee el
+  real, incluido el ajuste general de Telegram para privados, grupos y canales, y los chats
+  silenciados no suenan ni se anuncian por voz al recibir mensajes.
+- Si lees, silencias o archivas un chat en el móvil u otro cliente, la lista lo refleja al
+  momento, sin esperar a la siguiente actualización.
+- Arreglo: las carpetas que incluyen chats por tipo (contactos, grupos, canales, bots, solo no
+  leídos…) salían vacías o incompletas; ahora muestran todos sus chats.
+- Al abrir un chat con más de 50 mensajes sin leer se descargan todos ellos (con margen), para
+  caer en el primero sin leer.
+- Propiedades del chat: se muestra el enlace del chat y el botón «Copiar enlace del chat» (Alt+L)
+  lo copia. En Linux, la información del chat también muestra el enlace.
+- Telegram Drive: el Supr del teclado numérico también envía a la papelera, y Mayús+Supr elimina
+  definitivamente aunque Bloq Num esté activado.
+
+
+ARREGLO: BLUESKY Y W SOCIAL LEEN LAS PUBLICACIONES CITADAS
+
+- Cuando una publicación citaba a otra, la lista no decía de quién era la cita ni qué decía (como
+  mucho, «Cita» en los adjuntos). Ahora se lee: «Cita de Europa Press (@europapress.es): texto de
+  la cita», con cuántos adjuntos lleva.
+- Si la cita no se puede ver se avisa (eliminada o no disponible, bloqueada o retirada por su
+  autor), y si se cita un feed, una lista o un paquete de inicio se dice cuál.
+- La cita se lee al final del texto. Quien prefiera tenerla en su propia columna puede añadir el
+  campo nuevo {quote} a la plantilla de lectura (hay un modelo «Con la cita en su columna»).
+- En el panel de detalles la cita sale completa, con su autor, debajo de la publicación.
+- Las citas que tus ajustes de moderación ocultan siguen ocultas. Igual en Windows y en Linux.
+
+
+MANTENIMIENTO: LIBRERÍAS ACTUALIZADAS
+
+- Mastodon.py 2.4.0, atproto 0.0.75 (Bluesky y W Social), Kurigram 2.2.28 (Telegram), pydle 1.2.0
+  (IRC), twifork 2.5.0 y twscrape 0.21.1 (X), trafilatura 2.4.0, feedparser 6.0.14, Beautiful
+  Soup 4.15, requests 2.34, cryptography 50, Markdown 3.11, readability 0.9 y los SDK de IA
+  (OpenAI 3, Anthropic 2 y Google Gemini 3). Todas comprobadas con la batería de pruebas.
+- Se quedan donde estaban, a propósito: matrix-nio (la 0.26 cambia el motor de cifrado y rompería
+  las salas cifradas), las llamadas de voz de Telegram (la 3.x cambia su funcionamiento) y PRAW
+  (Reddit).
+
+
+NUEVO: LINUX CON PAQUETES INSTALABLES .DEB Y .RPM (EXPERIMENTAL)
+
+- Cada versión trae ahora paquetes que se instalan como cualquier programa: socialrss_X.Y.Z_all.deb
+  para Debian, Ubuntu, Linux Mint y derivadas, y socialrss-X.Y.Z-1.noarch.rpm para Fedora. Se abren
+  con el instalador de programas o con sudo apt install ./archivo.deb o sudo dnf install ./archivo.rpm,
+  y traen solas GTK, GStreamer y lo demás que necesita la aplicación.
+- Al instalarse descargan las bibliotecas de Python que la distribución no trae (hace falta conexión;
+  si no la había, se termina con sudo /opt/socialrss/preparar.sh). El programa queda en /opt/socialrss,
+  se arranca con la orden socialrss o desde el menú, y los datos van a ~/.local/share/socialrss.
+- Para actualizar se instala el paquete de la versión nueva (las cuentas y los datos se conservan); el
+  aviso de versión nueva lo explica. Se desinstalan con sudo apt remove socialrss o sudo dnf remove
+  socialrss.
+- Probados instalando, arrancando y desinstalando en Ubuntu 24.04 y Fedora 44 limpios. Son nuevos:
+  si os falla algo al instalarlos en vuestra distribución, contádnoslo.
+
+
+NUEVO: MASTODON 5.0 (SOLO SI TU SERVIDOR YA LO TIENE)
+
+- Si tu instancia tiene Mastodon 5.0 o posterior y en Preferencias has quitado de Inicio los impulsos
+  o las respuestas, ahora es el propio servidor quien los quita: cada carga de Inicio llega llena de
+  lo que sí quieres ver, en vez de quedarse corta tras filtrarla. En servidores anteriores todo sigue
+  exactamente igual que antes.
+- Mastodon 5.0 oculta por defecto tus propios impulsos en Inicio. Para que no parezca un fallo, la
+  aplicación te avisa una sola vez si tu servidor lo hace, y te dice dónde cambiarlo (en la web de
+  tu servidor: Preferencias, Apariencia; no se puede cambiar desde fuera de la web).
+
+
+ARREGLO: W SOCIAL GUARDA LOS IDIOMAS DE CONTENIDO
+
+- Elegir en W Social los idiomas de las publicaciones que quieres ver daba un error y no se guardaba.
+  Ya se guarda.

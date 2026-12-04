@@ -52,7 +52,10 @@ def test_cache_de_tipos_de_mastodon_misma_salida_y_mucho_mas_rapida():
     assert type(con.account) is type(sin.account)
     assert type(con.media_attachments[0]) is type(sin.media_attachments[0])
     assert con.created_at == sin.created_at and con.account.fields[0].name == "a"
-    assert rapido < lento / 3
+    # Mastodon.py 2.4+ ya cachea los tipos por su cuenta (_cached_type_hints): ahí la versión
+    # "sin caché" tampoco es lenta y la comparación de tiempos no tiene sentido.
+    if not hasattr(types_base, "_cached_type_hints"):
+        assert rapido < lento / 3
 
 
 def test_registro_asincrono_con_tope_y_limpieza(tmp_path, monkeypatch):

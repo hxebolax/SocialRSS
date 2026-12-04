@@ -472,6 +472,8 @@ DEFAULTS: Dict[str, Any] = {
         "show_unread_marker": True,
         # Fila separadora "Mensajes no leídos" antes del primero sin leer (estilo Unigram).
         "show_unread_divider": True,
+        # Foros: al abrir un supergrupo con temas, mostrar primero la lista de temas.
+        "foro_abrir_temas": True,
         # (mic_device / mic_volume se movieron a la sección "audio": son compartidos por varias
         #  redes y se configuran en Preferencias → Sonidos → Micrófono.)
         # Máx. de mensajes en caché por chat (Fase 6). 0 = sin límite (conservar todos).
@@ -480,7 +482,7 @@ DEFAULTS: Dict[str, Any] = {
         # chats se abren en su ventana de conversación).
         "show_action_buttons": False,
         "hidden_buffers": [],
-        "buffer_order": ["all", "unread", "private", "bot", "group", "supergroup", "channel", "contacts"]
+        "buffer_order": ["all", "unread", "private", "bot", "group", "supergroup", "channel", "archived", "contacts"]
     },
     "telegram_drive": {
         # Nube personal sobre Telegram. La configuración del canal por cuenta se guarda aparte,

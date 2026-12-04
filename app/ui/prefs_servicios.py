@@ -1187,6 +1187,17 @@ class _PrefServiciosMixin:
             "quedaste. No es un mensaje: no tiene acciones y el foco se coloca en el mensaje."))
         sizer.Add(self.cb_tg_unread_divider, 0, wx.ALL, 5)
 
+        # Foros: abrir primero la lista de temas al entrar en un supergrupo con temas.
+        self.cb_tg_foro_temas = wx.CheckBox(
+            panel, label=_("Al abrir un grupo con temas (foro), mostrar primero la lista de temas"),
+            name=_("Abrir la lista de temas en los foros"))
+        self.cb_tg_foro_temas.SetValue(bool(config.get("telegram", "foro_abrir_temas", True)))
+        self.cb_tg_foro_temas.SetToolTip(_(
+            "Al entrar en un supergrupo con temas se abre la lista de temas con el foco en el primero "
+            "que tenga mensajes sin leer. Al elegir uno se descargan sus mensajes, el foco va a su "
+            "primer mensaje sin leer y lo que escribas se publica dentro de ese tema."))
+        sizer.Add(self.cb_tg_foro_temas, 0, wx.ALL, 5)
+
         # Sincronizar TODO el historial al abrir un chat (no solo lo que hubiera en la base de datos).
         self.cb_tg_sync_todo = wx.CheckBox(
             panel, label=_("Sincronizar TODO el historial al abrir un chat (traer todo del servidor)"),

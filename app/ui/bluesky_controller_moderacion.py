@@ -168,17 +168,27 @@ class _ModeracionMixin:
                 txt += _("[Adjunto ({0}): {1}]\n").format(
                     att.get("type"), att.get("alt") or _("Sin descripción"))
         q = (datos or {}).get("q") or {}
-        if q:
-            mc = moderar_cita(datos, self._prefs_mod())
-            if q.get("blk"):
-                txt += _("[Cita de una publicación no disponible]") + "\n"
+        qv = (datos or {}).get("qv") or {}
+        linea_cita = ""
+        if q or qv:
+            mc = moderar_cita(datos, self._prefs_mod()) if q else None
+            if q.get("blk") and not qv:
+                linea_cita = _("[Cita de una publicación no disponible]")
             elif mc and mc.get("filtrar") and mc.get("no_override"):
-                txt += _("[Cita oculta por moderación]") + "\n"
+                linea_cita = _("[Cita oculta por moderación]")
             elif mc and (mc.get("difuminar") or mc.get("filtrar")):
-                txt += _("[Cita oculta: {0}]").format(mc.get("motivo") or "") + "\n"
-            elif q.get("tx"):
-                txt += _("Cita: {0}").format(q.get("tx")) + "\n"
+                linea_cita = _("[Cita oculta: {0}]").format(mc.get("motivo") or "")
+            else:
+                # De quién es y qué dice (con el texto completo, saltos de línea incluidos).
+                from app.core.at_lectura import texto_cita
+                linea_cita = texto_cita(qv)
+                if qv.get("tx") and not qv.get("e") and not qv.get("k"):
+                    linea_cita = texto_cita(dict(qv, tx="")) + ":\n" + str(qv.get("tx"))
+                elif not linea_cita and q.get("tx"):
+                    linea_cita = _("Cita: {0}").format(q.get("tx"))
         txt += "\n" + (contenido or "")
+        if linea_cita:
+            txt += "\n\n" + linea_cita
         f.txt_detalles.SetValue(txt)
 
     # ------------------------------------------------------------------

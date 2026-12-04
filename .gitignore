@@ -40,3 +40,6 @@ _actualizacion_socialrss.zip
 _actualizacion_temp/
 _actualizar_socialrss.bat
 _actualizacion_error.log
+
+# Resto de setup.py (metadatos de setuptools)
+*.egg-info/

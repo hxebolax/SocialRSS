@@ -318,6 +318,23 @@ Tus datos viven en la carpeta `data`, junto al programa, igual que en Windows. C
 nueva, la aplicación la descarga, la verifica y la instala sin tocar tus datos (también puedes
 descomprimirla encima de la anterior y volver a ejecutar `./instalar.sh`).
 
+#### Debian, Ubuntu y Fedora: paquetes .deb y .rpm (experimental)
+
+Cada release trae paquetes instalables que traen solas las dependencias del sistema:
+
+```bash
+# Debian, Ubuntu, Linux Mint...
+sudo apt install ./socialrss_X.Y.Z_all.deb
+# Fedora...
+sudo dnf install ./socialrss-X.Y.Z-1.noarch.rpm
+```
+
+El programa queda en `/opt/socialrss` y se arranca con `socialrss` o desde el menú; tus datos van a
+`~/.local/share/socialrss`. Al instalarse, el paquete descarga con pip (en `/opt/socialrss/venv`) las
+bibliotecas de Python que las distribuciones no traen, así que necesita conexión; si no la había,
+`sudo /opt/socialrss/preparar.sh` termina la instalación. Valen para cualquier Python 3.12 o posterior.
+Se actualizan instalando el paquete nuevo y se generan con `tools/paquetes_linux.py` al compilar.
+
 #### Arch Linux: paquete de pacman
 
 En Arch (y derivadas con Python 3.14) se puede instalar como paquete del sistema. Cada release trae

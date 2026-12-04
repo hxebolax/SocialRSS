@@ -256,6 +256,7 @@ o RSS), igual que en su buffer original; la app "adivina" sola a qué red perten
 | **Ctrl+Shift+C** | Compartir los mensajes marcados (o el enfocado) con uno o varios chats | Conversación (lista de mensajes) |
 | **Espacio** | Marcar o desmarcar el chat de destino | Diálogo Compartir |
 | **Aplicaciones** | Menú del mensaje (responder, reaccionar, fijar, compartir, copiar, traducir, IA…) | Conversación |
+| **Alt+L** | Copiar el enlace del chat (t.me o de invitación) | Propiedades del chat |
 
 ---
 
@@ -277,7 +278,7 @@ también su entrada de menú.
 | **Ctrl+F** | Buscar por nombre | Lista de la nube |
 | **Ctrl+F2** | Cambiar el nombre | Lista de la nube |
 | **Supr** | Enviar a la papelera | Lista de la nube |
-| **Mayús+Supr** | Eliminar definitivamente | Lista de la nube |
+| **Mayús+Supr** | Eliminar definitivamente (también con el Supr del teclado numérico) | Lista de la nube |
 | **Espacio** | Marcar o desmarcar el elemento (casilla) para operar sobre varios a la vez | Lista de la nube |
 | **Ctrl+X** / **Ctrl+C** / **Ctrl+V** | Cortar / copiar / pegar | Lista de la nube |
 | **Ctrl+A** | Marcar todo | Lista de la nube |

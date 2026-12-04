@@ -41,16 +41,19 @@ class _Mf_listados_filas:
             "group": _("Grupos"),
             "supergroup": _("Supergrupos"),
             "channel": _("Canales"),
+            "archived": _("Archivados"),
             "contacts": _("Contactos"),
         }
         for r_id, r_name in tg_accs:
             # Total de no leídos de la cuenta para el contador
-            fila = db.query_one("SELECT COALESCE(SUM(unread_count), 0) FROM telegram_chats WHERE account_id = ?", (r_id,))
+            # (los archivados no cuentan, como en la app oficial: tienen su propia categoría)
+            fila = db.query_one("SELECT COALESCE(SUM(unread_count), 0) FROM telegram_chats "
+                                "WHERE account_id = ? AND COALESCE(archived, 0) = 0", (r_id,))
             total_no_leidos = fila[0] if fila else 0
             n_acc = self.tree_nav.AppendItem(n_tg, self._etiqueta_con_contador(r_name, total_no_leidos), data={"type": "account", "account_id": r_id, "service": "telegram", "base_label": r_name})
 
-            buffer_order = list(config.get("telegram", "buffer_order", ["all", "unread", "private", "bot", "group", "supergroup", "channel", "contacts"]))
-            _todos_tg = ["all", "unread", "private", "bot", "group", "supergroup", "channel", "contacts"]
+            buffer_order = list(config.get("telegram", "buffer_order", ["all", "unread", "private", "bot", "group", "supergroup", "channel", "archived", "contacts"]))
+            _todos_tg = ["all", "unread", "private", "bot", "group", "supergroup", "channel", "archived", "contacts"]
             faltan_tg = [b for b in _todos_tg if b not in buffer_order]
             if faltan_tg:
                 buffer_order.extend(faltan_tg)
@@ -394,7 +397,7 @@ class _Mf_listados_filas:
                 # Reordenar los buffers de Telegram
                 if data and data.get("type") == "telegram_timeline":
                     b_type = data.get("tg_type")
-                    buffer_order = config.get("telegram", "buffer_order", ["all", "unread", "private", "bot", "group", "supergroup", "channel", "contacts"])
+                    buffer_order = config.get("telegram", "buffer_order", ["all", "unread", "private", "bot", "group", "supergroup", "channel", "archived", "contacts"])
                     if b_type in buffer_order:
                         idx = buffer_order.index(b_type)
                         new_idx = idx - 1 if key == wx.WXK_UP else idx + 1

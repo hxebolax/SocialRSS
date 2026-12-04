@@ -886,8 +886,27 @@ class TelegramPropiedadesDialog(wx.Dialog):
         fila_b.Add(self.lbl_buscar, 0, wx.ALIGN_CENTER_VERTICAL | wx.LEFT, 6)
         sizer.Add(fila_b, 0, wx.EXPAND)
 
-        sizer.Add(wx.Button(self, wx.ID_CANCEL, _("Cerrar")), 0, wx.ALIGN_RIGHT | wx.ALL, 8)
+        fila_btn = wx.BoxSizer(wx.HORIZONTAL)
+        # Enlace del chat (t.me/usuario o de invitación), conocido al cargar la información.
+        self.btn_copiar_enlace = wx.Button(self, label=_("Copiar en&lace del chat"),
+                                           name=_("Copiar enlace del chat"))
+        self.btn_copiar_enlace.SetToolTip(_(
+            "Copia al portapapeles el enlace público del chat (t.me) o, si no tiene nombre público, "
+            "su enlace de invitación cuando puedes verlo."))
+        self.btn_copiar_enlace.Bind(wx.EVT_BUTTON, self._on_copiar_enlace)
+        self._enlace = ""
+        fila_btn.Add(self.btn_copiar_enlace, 0, wx.ALL, 8)
+        fila_btn.AddStretchSpacer()
+        fila_btn.Add(wx.Button(self, wx.ID_CANCEL, _("Cerrar")), 0, wx.ALL, 8)
+        sizer.Add(fila_btn, 0, wx.EXPAND)
         self.SetSizer(sizer)
+
+    def _on_copiar_enlace(self, event):
+        if self._enlace:
+            from app.core.speech import copiar_al_portapapeles
+            copiar_al_portapapeles(self._enlace, _("Enlace del chat copiado"))
+        else:
+            speak(_("Este chat no tiene un enlace que puedas compartir."), interrupt=True)
 
     def _cargar_info(self):
         def _bg(ctx):
@@ -904,6 +923,9 @@ class TelegramPropiedadesDialog(wx.Dialog):
             ]
             if res.get("username"):
                 lineas.append(_("Usuario: {0}").format(res["username"]))
+            self._enlace = res.get("enlace") or ""
+            if self._enlace:
+                lineas.append(_("Enlace: {0}").format(self._enlace))
             if res.get("telefono"):
                 lineas.append(_("Teléfono: {0}").format(res["telefono"]))
             if res.get("estado"):

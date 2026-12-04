@@ -446,10 +446,14 @@ class _TimelineMixin:
             # registro puede reemplazarse conservando la URI.
             previo = _q1("SELECT content, cid FROM wsocial_posts WHERE id = ?", (db_id,))
             if previo is not None and (previo[0] or "") and cid and (previo[1] or "") == cid:
+                # La cita legible (quote_json) es barata: se refresca también aquí para que las
+                # publicaciones guardadas antes de existir esa columna la lean al recargarse.
+                from app.core.at_lectura import datos_cita
+                _cita = datos_cita(_g(post, "embed", default=None))
                 try:
                     _ej("UPDATE wsocial_posts SET like_count=?, repost_count=?, reply_count=?, "
                         "quote_count=?, liked_uri=?, reposted_uri=?, bookmarked=?, indexed_at=?, "
-                        "verificado=?, "
+                        "verificado=?, quote_json=?, "
                         "reply_parent_handle=CASE WHEN ?<>'' THEN ? ELSE reply_parent_handle END, "
                         "reply_parent_name=CASE WHEN ?<>'' THEN ? ELSE reply_parent_name END "
                         "WHERE id=?",
@@ -458,6 +462,7 @@ class _TimelineMixin:
                          _g(post, "reply_count", "replyCount", default=0) or 0,
                          _g(post, "quote_count", "quoteCount", default=0) or 0,
                          liked_uri, reposted_uri, bookmarked, indexed_at, verificado,
+                         json.dumps(_cita, ensure_ascii=False) if _cita else "",
                          reply_parent_handle, reply_parent_handle,
                          reply_parent_name, reply_parent_name, db_id))
                 except Exception as e:
@@ -479,6 +484,10 @@ class _TimelineMixin:
             if "record" in tipo_embed:
                 rec = _g(embed, "record")
                 quote_uri = _g(rec, "uri", default="") or _g(_g(rec, "record"), "uri", default="")
+            # La cita para LEERLA (autor y texto), no solo su URI.
+            from app.core.at_lectura import datos_cita
+            cita = datos_cita(embed)
+            quote_json = json.dumps(cita, ensure_ascii=False) if cita else ""
 
             repost_by_name = repost_by_handle = ""
             if reason and "repost" in str(_g(reason, "py_type", "$type", default="")).lower():
@@ -508,11 +517,12 @@ class _TimelineMixin:
                 reply_parent_uri, reply_parent_cid, quote_uri, like_count, repost_count,
                 reply_count, quote_count, liked_uri, reposted_uri, bookmarked, media_json,
                 external_json, urls_json, repost_by_name, repost_by_handle, verificado,
-                reply_parent_handle, reply_parent_name
-            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                reply_parent_handle, reply_parent_name, quote_json
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             ON CONFLICT(id) DO UPDATE SET
                 cid=excluded.cid, content=excluded.content, indexed_at=excluded.indexed_at,
                 labels=excluded.labels, langs=excluded.langs, quote_uri=excluded.quote_uri,
+                quote_json=excluded.quote_json,
                 like_count=excluded.like_count, repost_count=excluded.repost_count,
                 reply_count=excluded.reply_count, quote_count=excluded.quote_count,
                 liked_uri=excluded.liked_uri, reposted_uri=excluded.reposted_uri,
@@ -535,7 +545,7 @@ class _TimelineMixin:
                   json.dumps(media, ensure_ascii=False),
                   json.dumps(external, ensure_ascii=False) if external else "",
                   json.dumps(urls, ensure_ascii=False), repost_by_name, repost_by_handle,
-                  verificado, reply_parent_handle, reply_parent_name))
+                  verificado, reply_parent_handle, reply_parent_name, quote_json))
 
             # Índice de búsqueda (se reescribe para que no queden versiones viejas del texto).
             try:

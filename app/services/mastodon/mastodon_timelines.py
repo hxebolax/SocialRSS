@@ -113,6 +113,34 @@ class _TimelinesMixin:
                 borrados += 1
         return borrados
 
+    # Versión de la API de Mastodon (5.0) desde la que Inicio admite exclude_reblogs/replies.
+    API_EXCLUSIONES_INICIO = 12
+
+    def exclusiones_inicio(self, account_id) -> dict:
+        """Parámetros exclude_* para Inicio según tus Preferencias, SOLO si la instancia los
+        admite (API 12, Mastodon 5.0+). En servidores anteriores devuelve {} y todo sigue igual."""
+        try:
+            if self.version_api(account_id) < self.API_EXCLUSIONES_INICIO:
+                return {}
+        except Exception:
+            return {}
+        excl = {}
+        if not config.get("mastodon", "show_boosts", True):
+            excl["exclude_reblogs"] = "true"
+        if not config.get("mastodon", "show_replies", True):
+            excl["exclude_replies"] = "true"
+        return excl
+
+    def _inicio_con_exclusiones(self, client, kw: dict, excl: dict):
+        """GET /api/v1/timelines/home con exclude_*: Mastodon.py aún no los envuelve. Devuelve
+        los mismos tipos (lista paginable de Status) que timeline_home."""
+        from mastodon.return_types import PaginatableList, Status
+        params = {k: (str(v.get("id")) if hasattr(v, "get") else v) for k, v in (kw or {}).items()
+                  if v is not None}
+        params.update(excl)
+        request = getattr(client, "_Mastodon__api_request")
+        return request("GET", "/api/v1/timelines/home", params, override_type=PaginatableList[Status])
+
     def cargar_timeline_async(
         self,
         account_id: int,
@@ -161,6 +189,16 @@ class _TimelinesMixin:
             # Función de descarga concreta según el tipo de timeline.
             def _fetch(**kw):
                 if timeline_type == "home":
+                    excl = self.exclusiones_inicio(account_id)
+                    if excl:
+                        # Mastodon 5.0+ (API 12): el SERVIDOR quita de Inicio impulsos y
+                        # respuestas si así lo tienes en Preferencias, y las páginas llegan
+                        # llenas de lo que sí quieres ver. El filtro local se sigue aplicando
+                        # (streaming e instancias anteriores, que lo ignoran).
+                        try:
+                            return self._inicio_con_exclusiones(client, kw, excl)
+                        except Exception as e:
+                            log.debug(f"Inicio con exclusiones del servidor falló; sin ellas: {e}")
                     return client.timeline_home(**kw)
                 if timeline_type == "local":
                     return client.timeline_local(**kw)
