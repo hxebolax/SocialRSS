@@ -31,8 +31,9 @@ requests==2.34.2
 # atproto 0.0.75 exige cryptography<51: la 50.x es la más nueva compatible.
 cryptography==50.0.2
 markdown==3.11.4
-# OJO para pasar a Python 3.15: la 0.9 declara Requires-Python <3.15 (la 0.8.4.1 sí vale).
-readability-lxml==0.9
+# La 0.9 declara Requires-Python <3.15: con Python 3.15 (Fedora 45...) se usa la 0.8.4.1, que funciona igual.
+readability-lxml==0.9; python_version < "3.15"
+readability-lxml==0.8.4.1; python_version >= "3.15"
 # chardet lo arrastra readability-lxml; se FIJA a la 5.x porque la 7.x queda fuera del
 # rango soportado por Requests y disparaba RequestsDependencyWarning en cada arranque
 # (auditoría Bluesky §16 "Reparar Requests"). Verificado: readability funciona igual.
@@ -70,7 +71,9 @@ tgcrypto>=1.2.5
 # Se queda en la 2.x (probada con chats de voz reales). Para Python 3.15 hará falta la 3.x
 # (ntgcalls 2 no tiene ruedas cp315); lo que usamos (PyTgCalls, start, play con
 # MediaStream/AudioQuality, mute, unmute, leave_call) es idéntico en la 3.0.1 (comprobado).
-py-tgcalls>=2.1.0,<3
+py-tgcalls>=2.1.0,<3; python_version < "3.15"
+# Con Python 3.15 (Fedora 45...) ntgcalls 2 no tiene versión precompilada: la 3.x sí (probada con 3.15).
+py-tgcalls>=3.0.1,<4; python_version >= "3.15"
 # qrcode: generar el código QR para iniciar sesión en Telegram escaneándolo
 qrcode>=7.4.2
 # --- IRC ---

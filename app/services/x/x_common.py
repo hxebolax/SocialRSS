@@ -17,6 +17,8 @@ log = logging.getLogger(__name__)
 
 HAS_TWIKIT = False
 try:
+    from app.core.compat_js2py import preparar_twikit
+    preparar_twikit()
     from twikit import Client
     HAS_TWIKIT = True
 except Exception:  # pragma: no cover - entorno sin twikit

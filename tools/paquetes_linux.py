@@ -186,12 +186,12 @@ def construir_deb(destino_dir: str) -> str:
     return ruta
 
 
-def _spec(ver: str) -> str:
+def _spec(ver: str, release: int = 1) -> str:
     requiere = "\n".join(f"Requires: {r}" for r in RPM_REQUIERE)
     recomienda = "\n".join(f"Recommends: {r}" for r in RPM_RECOMIENDA)
     return f"""Name: socialrss
 Version: {ver}
-Release: 1
+Release: {release}
 Summary: {RESUMEN}
 License: GPL-3.0-or-later
 URL: {WEB}
@@ -218,8 +218,13 @@ mkdir -p %{{buildroot}}
 tar -xf %{{SOURCE0}} -C %{{buildroot}}
 
 %post
-/opt/socialrss/preparar.sh || :
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q || :
+
+# En %posttrans (al FINAL de la transacción) y no en %post: dnf instala los paquetes recomendados
+# (gcc, python3-devel) en la misma transacción y en %post aún podían faltar, con lo que tgcrypto y
+# compañía no se compilaban.
+%posttrans
+/opt/socialrss/preparar.sh || :
 
 %postun
 if [ "$1" = "0" ]; then
@@ -250,9 +255,10 @@ def _wsl_ruta(ruta_windows: str) -> str:
     return f"/mnt/{unidad[0].lower()}{resto.replace(os.sep, '/')}"
 
 
-def construir_rpm(destino_dir: str, distro_wsl: str = "Debian") -> str:
+def construir_rpm(destino_dir: str, distro_wsl: str = "Debian", release: int = 1) -> str:
     """Construye el .rpm con rpmbuild (directamente en Linux, o por WSL en Windows). Devuelve la ruta
-    o lanza RuntimeError si no se puede."""
+    o lanza RuntimeError si no se puede. release > 1 sirve para rehacer el paquete de una misma
+    versión (corrección del empaquetado): dnf lo trata como actualización."""
     ver = version()
     trabajo = os.path.join(destino_dir, "_rpmbuild")
     shutil.rmtree(trabajo, ignore_errors=True)
@@ -261,7 +267,7 @@ def construir_rpm(destino_dir: str, distro_wsl: str = "Debian") -> str:
     with open(os.path.join(trabajo, "SOURCES", "contenido.tar"), "wb") as f:
         f.write(_tar(contenido("rpm"), comprimir="", con_punto=False))
     with open(os.path.join(trabajo, "SPECS", "socialrss.spec"), "w", encoding="utf-8", newline="\n") as f:
-        f.write(_spec(ver))
+        f.write(_spec(ver, release))
     if os.name == "nt":
         top = _wsl_ruta(trabajo)
         orden = ["wsl", "-d", distro_wsl, "--", "rpmbuild", "-bb", "--quiet",
@@ -270,7 +276,7 @@ def construir_rpm(destino_dir: str, distro_wsl: str = "Debian") -> str:
         orden = ["rpmbuild", "-bb", "--quiet", "--define", f"_topdir {trabajo}",
                  os.path.join(trabajo, "SPECS", "socialrss.spec")]
     res = subprocess.run(orden, capture_output=True)
-    origen = os.path.join(trabajo, "RPMS", "noarch", f"socialrss-{ver}-1.noarch.rpm")
+    origen = os.path.join(trabajo, "RPMS", "noarch", f"socialrss-{ver}-{release}.noarch.rpm")
     if res.returncode != 0 or not os.path.isfile(origen):
         error = (res.stderr or b"").decode("utf-8", "replace")[-800:]
         raise RuntimeError(f"rpmbuild no pudo generar el paquete: {error}")

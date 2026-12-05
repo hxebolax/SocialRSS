@@ -24,6 +24,8 @@ X_CLIENTE_HABILITADO = True
 def x_libreria_instalada() -> bool:
     """True si la librería no oficial de X (twikit) está disponible en el entorno."""
     try:
+        from app.core.compat_js2py import preparar_twikit
+        preparar_twikit()
         import twikit  # noqa: F401
         return True
     except Exception:

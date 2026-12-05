@@ -1,1 +1,13 @@
 SocialRSS Accessible Suite. Novedades de la versión 1.0.33.
+
+
+CORRECCIÓN: EL PAQUETE .RPM NO FUNCIONABA EN FEDORA 45 (PYTHON 3.15)
+
+- En las distribuciones con Python 3.15 (Fedora 45 y otras recientes) el paquete se instalaba pero
+  la aplicación no arrancaba: una biblioteca (readability-lxml 0.9) no admite Python 3.15 y, como se
+  instalaban todas de golpe, ese fallo dejaba sin instalar todas las demás. Ahora con Python 3.15 se
+  usan las versiones compatibles (readability-lxml 0.8.4.1 y py-tgcalls 3, que funcionan igual).
+- La instalación es más resistente: si una biblioteca falla, se instalan una a una y solo falta la
+  que falló; al terminar te dice cuál era y cómo reintentarlo (sudo /opt/socialrss/preparar.sh).
+- Las bibliotecas que hay que compilar (tgcrypto, browser-cookie3 y el cifrado OMEMO de XMPP) son
+  opcionales: si tu equipo no tiene gcc, la aplicación se instala y funciona igual sin ellas.
