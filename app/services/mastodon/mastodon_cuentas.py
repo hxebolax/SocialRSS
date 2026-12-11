@@ -451,6 +451,22 @@ class _CuentasMixin:
         except Exception:
             return 0
 
+    @staticmethod
+    def _sesion_http():
+        """Sesión HTTP con un grupo de conexiones a la medida de la app. La de requests guarda 10
+        por servidor, pero varios buffers de la misma cuenta (Inicio, notificaciones, local,
+        federada, menciones...) más el sondeo de fondo piden a la vez: sobraban conexiones, se
+        tiraban («Connection pool is full, discarding connection») y había que abrir otra con
+        su saludo TLS en cada ronda. Sin reintentos automáticos (como antes): una publicación
+        nunca se reenvía sola."""
+        import requests
+        from requests.adapters import HTTPAdapter
+        sesion = requests.Session()
+        adaptador = HTTPAdapter(pool_connections=4, pool_maxsize=24, max_retries=0)
+        sesion.mount("https://", adaptador)
+        sesion.mount("http://", adaptador)
+        return sesion
+
     def obtener_cliente(self, account_id: int) -> Mastodon:
         """Devuelve un cliente Mastodon inicializado para la cuenta especificada (con caché)."""
         if account_id in self._clients:
@@ -477,6 +493,7 @@ class _CuentasMixin:
                 # "throw" el error se registra y el siguiente sondeo reintenta la LECTURA, y una
                 # publicación limitada falla limpiamente (se avisa) sin duplicar.
                 ratelimit_method="throw",
+                session=self._sesion_http(),
             )
             self._clients[account_id] = client
             return client

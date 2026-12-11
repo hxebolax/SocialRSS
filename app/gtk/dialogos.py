@@ -325,6 +325,8 @@ class DialogoCuentaMastodon(DialogoBase):
         # Se admite pegar un enlace de invitación: se separan el servidor y el código.
         instancia, invitacion = analizar_instancia_o_invitacion(self.instancia.get_text())
         if not instancia:
+            notificar(_("Escribe primero la dirección de tu servidor."))
+            self.instancia.grab_focus()
             return
         self.boton_aceptar.set_sensitive(False)
         notificar(_("Conectando con la instancia…"))

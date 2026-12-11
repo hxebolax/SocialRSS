@@ -75,7 +75,10 @@ class _TwscrapeMixin:
         except XServiceError:
             raise
         except Exception as e:
-            raise XServiceError(f"twscrape: {e}")
+            err = XServiceError(f"twscrape: {e}")
+            # Pool sin cuentas utilizables (bloqueadas o sin sesión): se repite en cada sondeo.
+            err.sin_traza = "no account available" in str(e).lower()
+            raise err
 
     # ------------------------------------------------------------------
     # Pool/API por cuenta (sembrado con las cookies que ya tenemos)

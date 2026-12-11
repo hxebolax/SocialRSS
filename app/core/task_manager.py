@@ -55,11 +55,40 @@ _SENALES_SERVIDOR_NO_API = (
 )
 
 
+# Tipos de excepción de red que llegan SIN mensaje (str vacío) y antes salían como ERROR con traza:
+# atproto envuelve los cortes de red en un NetworkError vacío (la causa, httpx.ConnectError
+# "getaddrinfo failed", va en __cause__). Se reconocen por el nombre del tipo, de la propia
+# excepción o de su cadena de causas.
+_TIPOS_TRANSITORIOS = (
+    "networkerror", "connecterror", "connecttimeout", "readtimeout", "writetimeout", "pooltimeout",
+    "readerror", "writeerror", "remoteprotocolerror", "invoketimeouterror", "timeouterror",
+    "connectionerror", "connectionreseterror", "connectionabortederror", "gaierror",
+)
+_SENALES_RED = ("getaddrinfo failed", "name resolution", "nameresolutionerror",
+                "temporary failure in name resolution", "network is unreachable")
+
+
+def _cadena_excepciones(e: BaseException, limite: int = 6):
+    """La excepción y sus causas, sin bucles. Se sigue siempre __cause__ («raise X from Y», que
+    es como las librerías envuelven el error de red), pero __context__ solo si la excepción viene
+    vacía: un fallo de verdad lanzado mientras se trataba un corte de red NO debe ocultarse."""
+    vistas = set()
+    while e is not None and id(e) not in vistas and len(vistas) < limite:
+        vistas.add(id(e))
+        yield e
+        e = e.__cause__ or (e.__context__ if not str(e) else None)
+
+
 def _es_error_transitorio(e: Exception) -> bool:
-    txt = (str(e) or type(e).__name__).lower()
-    if any(s in txt for s in _SENALES_TRANSITORIAS):
-        return True
-    return bool(_RE_CODIGO_TRANSITORIO.search(txt))
+    for x in _cadena_excepciones(e):
+        txt = (str(x) or type(x).__name__).lower()
+        if any(s in txt for s in _SENALES_TRANSITORIAS) or any(s in txt for s in _SENALES_RED):
+            return True
+        if type(x).__name__.lower() in _TIPOS_TRANSITORIOS:
+            return True
+        if _RE_CODIGO_TRANSITORIO.search(txt):
+            return True
+    return False
 
 
 def _es_servidor_sin_api(e: Exception) -> bool:
@@ -70,6 +99,10 @@ def _es_servidor_sin_api(e: Exception) -> bool:
 def _resumen_error(e: Exception) -> str:
     """Una línea corta (sin volcar dicts enormes de cabeceras): tipo + primeros ~200 caracteres."""
     txt = str(e) or type(e).__name__
+    causa = e.__cause__ or e.__context__
+    if not str(e) and causa is not None:
+        # Excepción vacía que envuelve otra (atproto NetworkError): se añade la causa legible.
+        txt = f"{type(e).__name__}: {str(causa) or type(causa).__name__}"
     txt = " ".join(txt.split())          # colapsa saltos de línea y espacios
     return (txt[:200] + "…") if len(txt) > 200 else txt
 
@@ -337,7 +370,7 @@ class TaskManager:
             elif _es_error_transitorio(e):
                 log.warning(f"Tarea {task_id}: fallo transitorio (se reintentará): {_resumen_error(e)}")
             else:
-                log.error(f"Error al ejecutar tarea {task_id}: {e}", exc_info=True)
+                log.error(f"Error al ejecutar tarea {task_id}: {_resumen_error(e)}", exc_info=True)
             
         # Eliminar de las tareas activas de forma segura (y liberar su clave de deduplicación).
         with self._lock:

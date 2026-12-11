@@ -9,7 +9,7 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk  # noqa: E402
 
 from app.core.speech import notificar, speak
-from app.services.mastodon.mastodon_anual import formatear_resumen_anual, texto_estado_resumen
+from app.services.mastodon.mastodon_anual import formatear_resumen_anual, texto_estado_resumen, pregunta_resumen_anterior
 from app.services.mastodon.mastodon_service import mastodon_service
 
 from .dialogos import confirmar_async
@@ -71,10 +71,10 @@ def _seguir_estado(padre, cuenta: int, res, err):
             mastodon_service.resumen_anual_generar_async(
                 cuenta, anio, pedir=False, callback=lambda r, e: _generado(padre, anio, r, e))
         else:
-            notificar(texto_estado_resumen(res["estado_actual"], res["anio_actual"]))
+            notificar(texto_estado_resumen(res["estado_actual"], res["anio_actual"], res.get("campania", "?")))
 
     if anio != res["anio_actual"]:
-        confirmar_async(padre, _("Aún no hay resumen de {0}. ¿Quieres ver el de {1}?").format(res["anio_actual"], anio),
+        confirmar_async(padre, pregunta_resumen_anterior(res, anio),
                         _continuar, _("Resumen del año"))
     else:
         _continuar()

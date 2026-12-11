@@ -626,8 +626,17 @@ class OAuthWizardDialog(wx.Dialog):
             "añadida sin estos permisos, tendrás que volver a añadirla con esta casilla marcada."))
         sizer.Add(self.cb_admin, 0, wx.ALL, 5)
 
-        self.btn_auth_link = wx.Button(self, label=_("&Registrar App y Obtener Código"), name=_("Generar enlace de autorización"))
+        # El asistente va en DOS PARTES: el paso 2 (código y Completar) está oculto hasta pulsar
+        # este botón. Antes estaba siempre visible y, quien avanzaba con Tab sin pulsar el botón,
+        # llegaba a un campo que pedía un código que aún no tenía y nadie le decía de dónde salía.
+        self.btn_auth_link = wx.Button(self, label=_("&Continuar: abrir el navegador para autorizar"),
+                                       name=_("Continuar: abrir el navegador para autorizar"))
+        self.btn_auth_link.SetToolTip(_(
+            "Abre la página de su servidor en el navegador para que autorice la aplicación. Allí "
+            "obtendrá el código que se pide en el paso 2, que aparece al pulsar este botón."))
         self.btn_auth_link.Bind(wx.EVT_BUTTON, self._on_obtener_codigo)
+        # Intro en el campo del servidor equivale a pulsar Continuar.
+        self.btn_auth_link.SetDefault()
         sizer.Add(self.btn_auth_link, 0, wx.ALL, 5)
 
         # Mastodon 5.0: crear la cuenta desde la propia autorización. Oculto hasta saber, tras el
@@ -641,10 +650,12 @@ class OAuthWizardDialog(wx.Dialog):
         self.btn_crear.Hide()
         sizer.Add(self.btn_crear, 0, wx.ALL, 5)
         
-        sizer.Add(wx.StaticLine(self), 0, wx.EXPAND | wx.ALL, 10)
-        
-        # 2. Código de autorización
-        sizer.Add(wx.StaticText(self, label=_("2. Pegue aquí el Código de Autorización obtenido en su navegador:")), 0, wx.ALL, 5)
+        self._linea_paso2 = wx.StaticLine(self)
+        sizer.Add(self._linea_paso2, 0, wx.EXPAND | wx.ALL, 10)
+
+        # 2. Código de autorización (oculto hasta completar el paso 1)
+        self._etq_paso2 = wx.StaticText(self, label=_("2. Pegue aquí el Código de Autorización obtenido en su navegador:"))
+        sizer.Add(self._etq_paso2, 0, wx.ALL, 5)
         self.txt_auth_code = AccessibleTextCtrl(
             self,
             name=_("Código de autorización OAuth"),
@@ -655,7 +666,7 @@ class OAuthWizardDialog(wx.Dialog):
         # Botones finales
         btn_sizer = wx.BoxSizer(wx.HORIZONTAL)
         
-        self.btn_completar = wx.Button(self, wx.ID_OK, _("&Completar Registro"), name=_("Finalizar login"))
+        self.btn_completar = wx.Button(self, wx.ID_OK, _("Completar &registro"), name=_("Completar registro"))
         self.btn_completar.Bind(wx.EVT_BUTTON, self._on_completar_login)
         btn_sizer.Add(self.btn_completar, 0, wx.ALL, 5)
 
@@ -663,12 +674,23 @@ class OAuthWizardDialog(wx.Dialog):
         
         sizer.Add(btn_sizer, 0, wx.ALIGN_RIGHT | wx.ALL, 10)
         self.SetSizer(sizer)
+        self._mostrar_paso2(False)
+
+    def _mostrar_paso2(self, visible: bool):
+        """Muestra u oculta la segunda parte del asistente (código y Completar registro)."""
+        for ctrl in (self._linea_paso2, self._etq_paso2, self.txt_auth_code, self.btn_completar):
+            ctrl.Show(visible)
+        if visible:
+            self.btn_completar.SetDefault()
+        self.Layout()
 
     def _on_obtener_codigo(self, event):
         from app.services.mastodon.mastodon_estado_cuenta import analizar_instancia_o_invitacion
         # Se admite pegar un enlace de invitación: se separan el servidor y el código.
         self.instance_url, invitacion = analizar_instancia_o_invitacion(self.txt_instance.GetValue())
         if not self.instance_url:
+            speak(_("Escriba primero la dirección de su servidor."), interrupt=True)
+            self.txt_instance.SetFocus()
             return
             
         speak(_("Conectando con el servidor para registrar la aplicación..."), interrupt=True)
@@ -690,7 +712,7 @@ class OAuthWizardDialog(wx.Dialog):
                 self._auth_url_crear = res.get("auth_url_crear")
                 try:
                     self.btn_crear.Show(bool(self._auth_url_crear))
-                    self.Layout()
+                    self._mostrar_paso2(True)
                 except RuntimeError:
                     return  # el diálogo se cerró mientras se registraba la aplicación
                 if invitacion and self._auth_url_crear:

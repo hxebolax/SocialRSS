@@ -45,6 +45,11 @@ class _SesionMixin:
             raise
         except Exception as e:
             err = XServiceError(self._mensaje_error(e))
+            # Fallos ya diagnosticados que se repiten en cada sondeo (cuenta bloqueada, sesión
+            # caducada, componente de transacción roto, límite de peticiones): una línea en el
+            # registro y deduplicada, no una traza de 40 líneas cada 3 minutos.
+            err.sin_traza = self._es_diagnosticado(e)
+            err.bloqueada = self._es_bloqueo(e)
             # Marcar si es un problema de sesión/cookies (para reimportar y reintentar) o un
             # rechazo PASAJERO (para repetir tal cual antes de nada).
             err.auth = self._es_error_auth(e)
@@ -62,6 +67,35 @@ class _SesionMixin:
         `coro_factory` debe ser una función SIN argumentos que devuelva una corrutina NUEVA
         cada vez (no se puede reutilizar una corrutina ya consumida), de modo que el reintento
         vuelva a pedir `self._cliente(account_id)` —que tras la reimport es el cliente nuevo."""
+        import time as _time
+        # Cuenta BLOQUEADA por X: mientras no se desbloquee en x.com/account/access, cada
+        # petición vuelve a chocar con la redirección. Se deja de llamar a X durante un rato
+        # (antes se insistía cada 3 minutos en cada buffer, lo que además no ayuda a que X
+        # levante el bloqueo) y se devuelve el mismo aviso sin tocar la red.
+        pausas = self.__dict__.setdefault("_x_bloqueo_hasta", {})
+        pendiente = pausas.get(account_id)
+        if pendiente and _time.monotonic() < pendiente[0]:
+            raise pendiente[1]
+        try:
+            return self._run_con_reauth_red(account_id, coro_factory, timeout, escritura)
+        except XServiceError as e:
+            if account_id and getattr(e, "bloqueada", False):
+                pausas[account_id] = (_time.monotonic() + self._PAUSA_BLOQUEO_X, e)
+                log.warning(f"X: la cuenta {account_id} está bloqueada por X; no se le harán "
+                            f"peticiones durante {int(self._PAUSA_BLOQUEO_X // 60)} minutos.")
+            else:
+                pausas.pop(account_id, None)
+            raise
+
+    # Minutos sin pedir nada a X tras detectar la cuenta bloqueada.
+    _PAUSA_BLOQUEO_X = 15 * 60
+
+    def desbloquear_pausa_x(self, account_id: int):
+        """Olvida la pausa por bloqueo (al reimportar cookies o al pedir el usuario actualizar)."""
+        self.__dict__.get("_x_bloqueo_hasta", {}).pop(account_id, None)
+
+    def _run_con_reauth_red(self, account_id: int, coro_factory: Callable, timeout: float,
+                            escritura: bool):
         import time as _time
         ultimo = None
         # Rechazos PASAJEROS de X (un 404 sin cuerpo cuando no acepta la cabecera
@@ -147,9 +181,28 @@ class _SesionMixin:
             "code\":34", "does not exist", "suspend", "404"))
 
     @staticmethod
-    def _mensaje_error(e: Exception) -> str:
+    def _es_bloqueo(e: Exception) -> bool:
+        """True si X tiene la cuenta bloqueada (redirige a /account/access). Va ANTES que el
+        resto: el texto de AccountLocked menciona el «X-Client-Transaction-Id handshake» y se
+        confundía con un fallo del componente de transacción."""
+        nombres = {c.__name__ for c in type(e).__mro__}
+        low = str(e).lower()
+        return "AccountLocked" in nombres or "/account/access" in low or "account is locked" in low
+
+    @classmethod
+    def _es_diagnosticado(cls, e: Exception) -> bool:
+        low = str(e).lower()
+        return cls._es_bloqueo(e) or any(k in low for k in (
+            "401", "unauthorized", "could not authenticate", "transaction", "ondemand", "webpack",
+            "rate limit", "429"))
+
+    @classmethod
+    def _mensaje_error(cls, e: Exception) -> str:
         txt = str(e)
         low = txt.lower()
+        if cls._es_bloqueo(e):
+            return ("Tu cuenta de X está bloqueada por X; entra en x.com/account/access para "
+                    "desbloquearla y vuelve a intentarlo.")
         if "401" in txt or "unauthorized" in low or "could not authenticate" in low:
             return ("La sesión de X no es válida o ha caducado. Vuelve a iniciar sesión "
                     "(importa de nuevo las cookies del navegador).")
@@ -344,6 +397,7 @@ class _SesionMixin:
     def reimportar_cookies(self, account_id: int, cookies: Dict[str, str]) -> Dict[str, Any]:
         """Actualiza las cookies de una cuenta de X YA existente (sin borrarla ni volver a
         crearla). Valida la sesión, guarda las cookies cifradas y refresca el cliente."""
+        self.desbloquear_pausa_x(account_id)
         if not HAS_TWIKIT:
             raise XServiceError("La librería de X (twikit) no está instalada.")
         if not cookies.get("auth_token") or not cookies.get("ct0"):

@@ -73,6 +73,23 @@ RE_SENSITIVE = re.compile(
     re.IGNORECASE
 )
 
+class _FiltroProactorWindows(logging.Filter):
+    """Descarta el falso error de asyncio en Windows al cerrar un socket que ya cerró el otro
+    extremo: `_ProactorBasePipeTransport._call_connection_lost` llama a `shutdown()` y Windows
+    responde WinError 10022 (o 10054/10057). Es un fallo conocido de CPython, inocuo (la conexión
+    ya está cerrada), pero metía más de mil trazas por sesión (X/twikit abre y cierra conexiones
+    en cada sondeo) y tapaba los errores de verdad."""
+    _INOCUOS = (10022, 10054, 10057)
+
+    def filter(self, record):
+        if record.levelno < logging.ERROR or not record.exc_info:
+            return True
+        exc = record.exc_info[1]
+        if not isinstance(exc, OSError) or getattr(exc, "winerror", None) not in self._INOCUOS:
+            return True
+        return "_call_connection_lost" not in str(record.msg)
+
+
 class SanitizingFilter(logging.Filter):
     """Filtro que oculta información sensible de los mensajes de log."""
     def filter(self, record):
@@ -246,6 +263,9 @@ def configurar_logging(debug_mode: bool = False):
             logging.getLogger(_http).setLevel(logging.WARNING)
         except Exception:
             pass
+    _log_asyncio = logging.getLogger("asyncio")
+    if not any(isinstance(f, _FiltroProactorWindows) for f in _log_asyncio.filters):
+        _log_asyncio.addFilter(_FiltroProactorWindows())
 
     # Añadir consola si no estamos congelados o si debug está activo
     # Pero para no interferir con lectores de pantalla en producción, solo en debug.

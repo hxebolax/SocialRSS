@@ -147,6 +147,12 @@ del elemento actual y el total, como en TWBlue ("Inicio, 3 de 120"); se desactiv
 
 ## 5. Mastodon
 
+- **Añadir una cuenta** (Gestor de cuentas → Añadir cuenta → Mastodon) es un asistente en **dos
+  partes**. Paso 1: escribe tu servidor (por ejemplo `mastodon.social`) y pulsa **"Continuar: abrir
+  el navegador para autorizar"** (Alt+C, o Intro en el campo). Se abre la página de tu servidor en el
+  navegador; al autorizar la aplicación te da un **código**. Paso 2: solo entonces aparece el campo
+  **"Código de autorización"**, con el foco ya puesto: pega el código y pulsa **"Completar
+  registro"** (Alt+R, o Intro).
 - **Buffers:** Inicio, Notificaciones, Menciones, Directos, Local, Federada, Marcadores,
   Favoritos, Enviados, Seguidores/Siguiendo, listas, hashtags y búsquedas guardadas.
 - **Si tu instancia deja de responder** (está caída, o un proxy inverso devuelve una página web en
@@ -305,9 +311,14 @@ del elemento actual y el total, como en TWBlue ("Inicio, 3 de 120"); se desactiv
   cuántas veces publicaste, el reparto entre publicaciones propias, respuestas e impulsos, los
   seguidores nuevos, tu mes más activo, los hashtags que más usaste, las cuentas con las que más
   interactuaste y tus publicaciones más destacadas, en un texto de solo lectura que se recorre con
-  las flechas. Si aún no hay resumen de este año se te ofrece el del anterior, y si tu cuenta puede
-  tenerlo pero aún no está preparado, la aplicación te pregunta si quieres pedirlo y te avisa
-  cuando esté listo. Necesita Mastodon 4.6 o posterior; si tu servidor no lo ofrece, te lo dice.
+  las flechas. Si aún no hay resumen de este año se te ofrece el del anterior o el último que
+  tengas generado (por ejemplo el de 2024), y si tu cuenta puede tenerlo pero aún no está
+  preparado, la aplicación te pregunta si quieres pedirlo y te avisa cuando esté listo. Necesita
+  Mastodon 4.6 o posterior; si tu servidor no lo ofrece, te lo dice.
+  Quien decide si hay resumen es tu servidor, no la aplicación: solo lo prepara **del 10 al 31 de
+  diciembre**, si el administrador tiene activada la temporada, y para cuentas que ese año
+  escribieron **al menos una publicación con un hashtag** y al menos una pública o no listada. Si
+  no lo tienes, la aplicación te dice cuál de esas condiciones falta.
 - **Crear una cuenta nueva:** en el asistente para añadir una cuenta de Mastodon, si el servidor
   tiene Mastodon 5.0, tras el paso 1 aparece **"Crear una cuenta nueva en esta instancia"**
   (Alt+N): abre en el navegador la página de registro y, al terminar y autorizar la aplicación,
@@ -1019,6 +1030,10 @@ me gusta, retweet, cita, marcador, seguir/bloquear, perfiles y tendencias.
   (F5/Ctrl+Shift+R); la automática existe en Preferencias → X pero aumenta el riesgo de bloqueo
   (intervalo mínimo 2 minutos). Si X rechaza una petición de forma pasajera, se repite sola sin
   darte por caducada la sesión.
+- **Cuenta bloqueada por X:** si X bloquea tu cuenta, la aplicación te avisa de que entres en
+  **x.com/account/access** desde el navegador para desbloquearla y deja de pedir nada a X durante
+  15 minutos (insistir no ayuda a que X levante el bloqueo). Al volver a importar las cookies se
+  reanuda al momento.
 - Por dentro combina **dos motores** con respaldo mutuo (uno publica y actúa; otro, de solo
   lectura, sirve de reserva si X rompe algo del primero): por eso, si alguna lista llega por el
   de reserva, tu "me gusta" puede aparecer en blanco hasta que interactúas.

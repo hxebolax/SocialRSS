@@ -65,7 +65,12 @@ class _RouterMixin:
             try:
                 res = fn()
             except Exception as e:
-                ultimo_err = e
+                # Se conserva el error MÁS ÚTIL: el de twikit (sesión propia: «cuenta bloqueada»,
+                # «sesión caducada») dice qué hacer; el «No account available» de twscrape que
+                # venía detrás lo tapaba.
+                if ultimo_err is None or not (getattr(ultimo_err, "sin_traza", False)
+                                              or getattr(ultimo_err, "bloqueada", False)):
+                    ultimo_err = e
                 log.debug(f"X: el motor {nombre} falló en la lectura: {e}")
                 continue
             if res:
@@ -73,7 +78,12 @@ class _RouterMixin:
                 return res
             vacio_visto = True
         if ultimo_err is not None and not vacio_visto:
-            raise XServiceError(str(ultimo_err))
+            if isinstance(ultimo_err, XServiceError):
+                raise ultimo_err
+            err = XServiceError(str(ultimo_err))
+            # twscrape sin cuentas utilizables en su pool: se repite en cada sondeo, sin traza.
+            err.sin_traza = "no account available" in str(ultimo_err).lower()
+            raise err
         return []
 
     # ------------------------------------------------------------------

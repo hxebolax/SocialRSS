@@ -13,7 +13,7 @@ import wx
 from app.core.speech import speak, notificar
 from app.services.mastodon.mastodon_service import mastodon_service
 from app.services.mastodon.mastodon_anual import (formatear_resumen_anual, lineas_preferencias_inicio,
-                                                  texto_estado_resumen)
+                                                  texto_estado_resumen, pregunta_resumen_anterior)
 
 if not hasattr(builtins, "_"):
     builtins._ = lambda s: s
@@ -49,8 +49,7 @@ class _Mf_mastodon5:
             return
         anio, estado = res["anio"], res["estado"]
         if anio != res["anio_actual"]:
-            if not confirmar(self, _("Aún no hay resumen de {0}. ¿Quieres ver el de {1}?").format(
-                    res["anio_actual"], anio), _("Resumen del año")):
+            if not confirmar(self, pregunta_resumen_anterior(res, anio), _("Resumen del año")):
                 return
         if estado == "available":
             speak(_("Descargando el resumen de {0}...").format(anio), interrupt=True)
@@ -69,7 +68,7 @@ class _Mf_mastodon5:
             mastodon_service.resumen_anual_generar_async(
                 cuenta, anio, pedir=False, callback=lambda r, e: self._resumen_anual_generado(anio, r, e))
         else:
-            notificar(texto_estado_resumen(res["estado_actual"], res["anio_actual"]))
+            notificar(texto_estado_resumen(res["estado_actual"], res["anio_actual"], res.get("campania", "?")))
 
     def _resumen_anual_generado(self, anio, res, err):
         if err:

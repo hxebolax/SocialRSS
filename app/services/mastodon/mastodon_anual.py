@@ -29,6 +29,8 @@ log = logging.getLogger(__name__)
 API_MINIMA_RESUMEN = 8
 # Estados con los que se puede hacer algo (verlo, esperar a que acabe o pedir que se genere).
 ESTADOS_UTILES = ("available", "generating", "eligible")
+# Primer año con resumen anual en Mastodon (Wrapstodon llegó con la 4.3, en diciembre de 2024).
+PRIMER_ANIO_RESUMEN = 2024
 
 
 def _valor(obj, clave, defecto=None):
@@ -221,17 +223,40 @@ def formatear_resumen_anual(d: dict) -> str:
     return "\n".join(lineas)
 
 
-def texto_estado_resumen(estado: str, anio: int) -> str:
-    """Mensaje para los estados en los que no hay nada que mostrar."""
+def texto_estado_resumen(estado: str, anio: int, campania=None) -> str:
+    """Mensaje para los estados en los que no hay nada que mostrar.
+
+    `campania` es el campo `wrapstodon` de /api/v2/instance: el año de la temporada en curso
+    (del 10 al 31 de diciembre, si el administrador la tiene activada), None si no hay temporada
+    activa y "?" si no se pudo saber. Con él se distingue «el servidor no lo ofrece ahora» de «tu
+    cuenta no cumple los requisitos», que antes salían con el mismo mensaje y no ayudaban."""
     if estado == "ineligible":
-        return _("No hay resumen de {0} para tu cuenta: el servidor solo lo prepara para cuentas con "
-                 "suficiente actividad en el año, y únicamente durante la temporada del resumen.").format(anio)
+        if campania is None:
+            return _("No hay resumen de {0} para tu cuenta: tu servidor no tiene activa ahora la temporada "
+                     "del resumen (va del 10 al 31 de diciembre y la activa el administrador).").format(anio)
+        if str(campania) == str(anio):
+            # Requisitos de Mastodon (AnnualReport::TopHashtags y TopStatuses): en el año hace falta
+            # al menos una publicación con hashtag y al menos una pública o no listada.
+            return _("Tu servidor tiene activo el resumen de {0}, pero dice que tu cuenta no cumple los "
+                     "requisitos. Mastodon solo lo prepara si este año has escrito al menos una publicación "
+                     "con un hashtag y al menos una pública o no listada. Cuando la tengas, vuelve a abrir "
+                     "«Resumen del año».").format(anio)
+        return _("No hay resumen de {0} para tu cuenta: el servidor solo lo prepara durante la temporada "
+                 "del resumen (del 10 al 31 de diciembre) y para cuentas que ese año escribieron al menos "
+                 "una publicación con hashtag y una pública o no listada.").format(anio)
     if estado == "generating":
         return _("Tu servidor sigue preparando el resumen de {0}. Vuelve a abrir «Resumen del año» "
                  "dentro de unos minutos.").format(anio)
     if estado == "no_disponible":
         return _("Tu servidor no ofrece el resumen del año.")
     return _("El resumen de {0} no está disponible (estado: {1}).").format(anio, estado or "?")
+
+
+def pregunta_resumen_anterior(res: dict, anio: int) -> str:
+    """Pregunta para ofrecer el resumen de otro año cuando el del año en curso no está: incluye el
+    MOTIVO (p. ej. que la cuenta no cumple los requisitos) para que no parezca un fallo."""
+    motivo = texto_estado_resumen(res.get("estado_actual"), res.get("anio_actual"), res.get("campania", "?"))
+    return motivo + " " + _("¿Quieres ver el de {0}?").format(anio)
 
 
 def lineas_preferencias_inicio(d: Optional[dict]) -> list:
@@ -276,6 +301,23 @@ class _AnualMixin:
             raise
         return str(_valor(res, "state", "") or "")
 
+    def _campania_resumen(self, client):
+        """Año de la temporada del resumen según la instancia (campo `wrapstodon`), None si no hay
+        temporada activa, o "?" si el servidor no envía el campo o no se pudo consultar."""
+        try:
+            inst = self._api(client, "instance_v2")()
+        except Exception as e:
+            log.debug(f"No se pudo leer la temporada del resumen: {e}")
+            return "?"
+        try:
+            presente = "wrapstodon" in inst
+        except TypeError:
+            presente = hasattr(inst, "wrapstodon")
+        if not presente:
+            return "?"
+        valor = _valor(inst, "wrapstodon")
+        return _entero(valor) or None
+
     def resumen_anual_estado_async(self, account_id: int, callback: Optional[Callable] = None):
         """Estado del resumen del año actual; si no sirve, prueba el del año anterior. El callback
         recibe {anio, estado, anio_actual, estado_actual}: `anio` es el que conviene ofrecer."""
@@ -288,6 +330,15 @@ class _AnualMixin:
                 previo = self._estado_resumen(client, actual - 1)
                 if previo in ESTADOS_UTILES:
                     res.update(anio=actual - 1, estado=previo)
+                else:
+                    # Un resumen YA GENERADO de años anteriores sigue disponible para siempre
+                    # (p. ej. el de 2024 en mastodon.social): se ofrece el más reciente.
+                    for anio in range(actual - 2, PRIMER_ANIO_RESUMEN - 1, -1):
+                        if self._estado_resumen(client, anio) == "available":
+                            res.update(anio=anio, estado="available")
+                            break
+            if estado == "ineligible":
+                res["campania"] = self._campania_resumen(client)
             return res
         task_manager.start_task(_bg, callback=callback, pass_context=True)
 
