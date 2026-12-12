@@ -360,7 +360,7 @@ class _Mf_bandeja:
             red="bluesky", autor=autor, handle=handle, repost_handle=repost_handle,
             repost_name=repost_name, reply_handle=reply_handle, reply_name=reply_name,
             formato_repost=config.get("bluesky", "formato_repost", "original"),
-            prefijo_respuesta=bool(config.get("bluesky", "prefijo_respuesta", False)),
+            prefijo_respuesta=bool(config.get("bluesky", "prefijo_respuesta", True)),
             plantilla="", con_usuario=False,
             mi_handle=mi_handle(bluesky_service, account_id) if reply_handle else "")
         return v["author"], v["content"]

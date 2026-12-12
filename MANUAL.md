@@ -147,6 +147,12 @@ del elemento actual y el total, como en TWBlue ("Inicio, 3 de 120"); se desactiv
 
 ## 5. Mastodon
 
+- **Añadir una cuenta** (Gestor de cuentas → Añadir cuenta → Mastodon) es un asistente en **dos
+  partes**. Paso 1: escribe tu servidor (por ejemplo `mastodon.social`) y pulsa **"Continuar: abrir
+  el navegador para autorizar"** (Alt+C, o Intro en el campo). Se abre la página de tu servidor en el
+  navegador; al autorizar la aplicación te da un **código**. Paso 2: solo entonces aparece el campo
+  **"Código de autorización"**, con el foco ya puesto: pega el código y pulsa **"Completar
+  registro"** (Alt+R, o Intro).
 - **Buffers:** Inicio, Notificaciones, Menciones, Directos, Local, Federada, Marcadores,
   Favoritos, Enviados, Seguidores/Siguiendo, listas, hashtags y búsquedas guardadas.
 - **Si tu instancia deja de responder** (está caída, o un proxy inverso devuelve una página web en
@@ -305,9 +311,14 @@ del elemento actual y el total, como en TWBlue ("Inicio, 3 de 120"); se desactiv
   cuántas veces publicaste, el reparto entre publicaciones propias, respuestas e impulsos, los
   seguidores nuevos, tu mes más activo, los hashtags que más usaste, las cuentas con las que más
   interactuaste y tus publicaciones más destacadas, en un texto de solo lectura que se recorre con
-  las flechas. Si aún no hay resumen de este año se te ofrece el del anterior, y si tu cuenta puede
-  tenerlo pero aún no está preparado, la aplicación te pregunta si quieres pedirlo y te avisa
-  cuando esté listo. Necesita Mastodon 4.6 o posterior; si tu servidor no lo ofrece, te lo dice.
+  las flechas. Si aún no hay resumen de este año se te ofrece el del anterior o el último que
+  tengas generado (por ejemplo el de 2024), y si tu cuenta puede tenerlo pero aún no está
+  preparado, la aplicación te pregunta si quieres pedirlo y te avisa cuando esté listo. Necesita
+  Mastodon 4.6 o posterior; si tu servidor no lo ofrece, te lo dice.
+  Quien decide si hay resumen es tu servidor, no la aplicación: solo lo prepara **del 10 al 31 de
+  diciembre**, si el administrador tiene activada la temporada, y para cuentas que ese año
+  escribieron **al menos una publicación con un hashtag** y al menos una pública o no listada. Si
+  no lo tienes, la aplicación te dice cuál de esas condiciones falta.
 - **Crear una cuenta nueva:** en el asistente para añadir una cuenta de Mastodon, si el servidor
   tiene Mastodon 5.0, tras el paso 1 aparece **"Crear una cuenta nueva en esta instancia"**
   (Alt+N): abre en el navegador la página de registro y, al terminar y autorizar la aplicación,
@@ -387,9 +398,11 @@ nada y no gasta conexión), y en cuanto vuelvas a iniciar sesión todo retoma so
   "Reposteado por" sale **solo en el buffer donde de verdad llegó como repost** (antes se colaba
   también en el feed del autor, en hilos y en búsquedas). Para las respuestas, la plantilla de
   lectura tiene el campo nuevo **{reply_to}** ("En respuesta a @usuario", con su propia columna), y
-  la casilla **"Decir a quién responde al principio del texto"** lo antepone sin tocar la
-  plantilla. Si la original es tuya se lee **"En respuesta a ti"**, y si no se puede saber (por
-  ejemplo, está borrada) no se inventa nada. La **bandeja de entrada** lo lee igual que el buffer.
+  la casilla **"Decir a quién responde al principio del texto"** (en *Preferencias → Bluesky*,
+  **activada por defecto**) lo antepone sin tocar la plantilla: *De Ana. En respuesta a @luis:
+  texto*. Así sabes que es una respuesta sin abrir la conversación. Si la original es tuya se lee
+  **"En respuesta a ti"**, y si no se puede saber (por ejemplo, está borrada) no se inventa nada.
+  La **bandeja de entrada** lo lee igual que el buffer. Si prefieres no oírlo, desmarca la casilla.
 - **Publicaciones citadas:** cuando una publicación cita a otra, la lista lo dice y **la lee**:
   *"Cita de Europa Press (@europapress.es): texto de la cita"* (y cuántos adjuntos lleva). Si la
   cita no se puede ver se avisa (*eliminada o no disponible*, *bloqueada* o *retirada por su
@@ -409,8 +422,16 @@ nada y no gasta conexión), y en cuanto vuelvas a iniciar sesión todo retoma so
 - **Ver la conversación (Ctrl+Mayús+V):** el foco cae en **la publicación desde la que la abriste**,
   con su padre justo encima; cada mensaje dice **a quién responde**, y si el mensaje original ya no
   está (borrado o de una cuenta bloqueada) se dice "en respuesta a una publicación no disponible"
-  en vez de dejar la respuesta suelta. Una conversación **abierta como buffer** cuya publicación
-  inicial se ha borrado ya no sale vacía: se carga desde la publicación con la que la abriste.
+  en vez de dejar la respuesta suelta. Al situarte en un mensaje con imagen, audio o vídeo suena el
+  **mismo aviso de multimedia** que en los buffers (si lo tienes activado en *Preferencias → Accesibilidad → Avisos de multimedia*). Una
+  conversación **abierta como buffer** cuya publicación inicial se ha borrado ya no sale vacía: se
+  carga desde la publicación con la que la abriste.
+- **Conversación como buffer con Ctrl+Mayús+V:** si prefieres que Ctrl+Mayús+V no abra el visor
+  sino que añada la conversación al árbol como un **buffer** más y **lleve allí el cursor**, ya en
+  la publicación desde la que la abriste, marca en *Preferencias → Bluesky* **"Ver conversación
+  (Ctrl+Mayús+V) la abre como buffer del árbol y lleva allí el cursor"**. En el buffer tienes la
+  plantilla de lectura, los sonidos y el menú de siempre; se quita del árbol desde su menú
+  contextual. El menú de la publicación sigue ofreciendo las dos cosas.
 - **Silenciar solo una parte:** en el menú de una publicación, además de "Silenciar autor", están
   **"Silenciar solo sus reposts"** y **"Silenciar solo sus citas"**: sigues viendo lo que escribe,
   pero no lo que reenvía o cita. "Quitar silencio al autor" lo deshace.
@@ -507,8 +528,10 @@ nuevo el usuario y la contraseña de aplicación.
   se refiere e **Intro** abre su conversación (o el perfil, si el aviso es de cuenta).
 - **Republicaciones y respuestas:** las mismas opciones que en Bluesky, en *Preferencias → W
   Social*: cómo se lee una republicación, el campo **{reply_to}** de la plantilla y la casilla para
-  decir a quién responde al principio del texto. El visor de conversación también empieza en la
-  publicación desde la que lo abriste y dice a quién responde cada mensaje.
+  decir a quién responde al principio del texto (activada por defecto). El visor de conversación
+  también empieza en la publicación desde la que lo abriste, dice a quién responde cada mensaje y
+  hace sonar el aviso de multimedia; y, como en Bluesky, puedes pedir que **Ctrl+Mayús+V** abra la
+  conversación **como buffer** con el cursor en esa publicación.
 - **Publicaciones citadas:** como en Bluesky, se lee de quién es la cita y qué dice (campo
   **{quote}** de la plantilla, o al final del texto si la plantilla no lo usa).
 - **Al responder:** igual que en Bluesky, la ventana se titula "Responder a [nombre]" y el campo
@@ -1019,6 +1042,10 @@ me gusta, retweet, cita, marcador, seguir/bloquear, perfiles y tendencias.
   (F5/Ctrl+Shift+R); la automática existe en Preferencias → X pero aumenta el riesgo de bloqueo
   (intervalo mínimo 2 minutos). Si X rechaza una petición de forma pasajera, se repite sola sin
   darte por caducada la sesión.
+- **Cuenta bloqueada por X:** si X bloquea tu cuenta, la aplicación te avisa de que entres en
+  **x.com/account/access** desde el navegador para desbloquearla y deja de pedir nada a X durante
+  15 minutos (insistir no ayuda a que X levante el bloqueo). Al volver a importar las cookies se
+  reanuda al momento.
 - Por dentro combina **dos motores** con respaldo mutuo (uno publica y actúa; otro, de solo
   lectura, sirve de reserva si X rompe algo del primero): por eso, si alguna lista llega por el
   de reserva, tu "me gusta" puede aparecer en blanco hasta que interactúas.
@@ -1292,6 +1319,11 @@ de sonidos, buscar actualizaciones, donaciones y Acerca de.
 lee el panel de detalles con las flechas; si se te pierden avisos, sube el "Retardo de los
 mensajes de voz" en Preferencias → Accesibilidad; e instala el **complemento de NVDA** para leer
 completas las publicaciones largas.
+
+**Diálogos abiertos al cambiar de ventana:** si dejas abierto un diálogo (por ejemplo el de nueva
+publicación) y te vas a otra ventana o a otro escritorio virtual, al volver a SocialRSS el diálogo
+se pone delante solo, con el foco donde lo dejaste. Mientras está abierto, la ventana principal no
+atiende el teclado: ciérralo o termínalo para volver a ella.
 
 ## 21. En Linux (GTK 4 con Orca)
 

@@ -281,6 +281,10 @@ class ThreadViewerDialog(wx.Dialog):
                 lectura_c = f"{lectura_c}. {fecha_rel}"
             from app.core.plantillas import pulir_lectura
             self.lista_hilo.establecer_lectura(pos, pulir_lectura(lectura_c))
+            # Sonido de imagen/audio/vídeo al situarse, como en los buffers (si está activado).
+            from .ui_helpers import evento_media_de_attachments
+            self.lista_hilo.establecer_medios(
+                pos, evento_media_de_attachments(t.get("media_attachments") or None))
 
         # Enfocar el toot original dentro del hilo.
         pos_original = 0

@@ -78,17 +78,22 @@ def describir_adjuntos_at(media_json: str, cita: bool = False) -> str:
 
 def campos_post_at(autor: str, handle: str, contenido: str, repost_por: str, media: str, etiquetas: str,
                    nlikes: int, nreposts: int, nresp: int, ncitas: int, republicaciones: bool,
-                   cita: str = "", clave: str = "") -> dict:
+                   cita: str = "", clave: str = "", respuesta: str = "", red: str = "") -> dict:
     """Campos fijos de una publicación de Bluesky o W Social. `cita` es la publicación citada ya
-    legible («Cita de @x: texto»): va en {quote} o, si la plantilla `clave` no lo usa, tras el texto."""
+    legible («Cita de @x: texto»): va en {quote} o, si la plantilla `clave` no lo usa, tras el texto.
+    `respuesta` («En respuesta a @x») va en {reply_to} y, si la plantilla no lo usa y la opción
+    "Decir a quién responde" de la red `red` está activada, delante del texto (como en Windows)."""
     cuerpo = " ".join((contenido or "").split())
+    if (respuesta and red and config.get(red, "prefijo_respuesta", True)
+            and "{reply_to}" not in (plantilla(clave) if clave else "")):
+        cuerpo = _("{0}: ").format(respuesta) + cuerpo
     if repost_por:
         cuerpo = _("[Reposteado por {0}] ").format(repost_por) + cuerpo
     cuentas = (_("{0} me gusta, {1} republicaciones, {2} respuestas, {3} citas") if republicaciones
                else _("{0} me gusta, {1} reposts, {2} respuestas, {3} citas")).format(nlikes, nreposts, nresp, ncitas)
     valores = {"author": autor or handle, "username": "@" + handle if handle else "", "content": cuerpo,
                "media": media, "cw": ", ".join(e for e in (etiquetas or "").split(",") if e), "counts": cuentas,
-               "language": "", "reply_to": ""}
+               "language": "", "reply_to": respuesta or ""}
     from app.core.at_lectura import incorporar_cita
     return incorporar_cita(valores, cita, plantilla(clave) if clave else "")
 

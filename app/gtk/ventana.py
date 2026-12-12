@@ -112,6 +112,8 @@ class VentanaPrincipal(_ATMixin, _MastodonExtraMixin, _BotoneraMixin, _OrdenMixi
         self._registrar_acciones()
         self.cargar_arbol()
         self.connect("close-request", self._al_cerrar)
+        from .modal_al_frente import vigilar as _vigilar_modales
+        _vigilar_modales(self)  # activada con un modal abierto: el modal vuelve al frente
         self.iniciar_tiempo_real()
         GLib.idle_add(self._avisar_complementos_arranque)
         GLib.timeout_add_seconds(20, self._mantenimiento_datos)

@@ -532,10 +532,13 @@ class _SocialMixin:
         if handle:
             self.crear_buffer_usuario_por_handle(handle)
 
-    def crear_buffer_conversacion(self, db_id):
+    def crear_buffer_conversacion(self, db_id, enfocar=False):
         """Abre la CONVERSACIÓN del post enfocado como buffer navegable del árbol (paridad
         con Mastodon, petición de usuarios): la raíz del hilo con todos sus padres y
-        respuestas en orden de lectura, con el menú contextual completo de publicaciones."""
+        respuestas en orden de lectura, con el menú contextual completo de publicaciones.
+
+        enfocar=True (Ctrl+Shift+V con la preferencia "conversación como buffer"): al terminar de
+        cargar, el cursor va a la LISTA y se sitúa en la publicación de origen."""
         acc = self.f.active_bluesky_account_id
         fila = db.query_one(
             "SELECT uri, reply_root_uri, author_name, content FROM bluesky_posts WHERE id = ?",
@@ -558,10 +561,35 @@ class _SocialMixin:
         self.f._cargar_navegacion()
         self._re_seleccionar("thread:" + uri_hilo)
         # Descargar la conversación ya.
+        def _cargada(res, err):
+            if not err:
+                self._cargar_posts("thread:" + uri_hilo)
+            if enfocar:
+                self._enfocar_publicacion_en_lista(db_id, "thread:" + uri_hilo)
+
         bluesky_service.cargar_timeline_async(
-            acc, timeline_type="thread:" + uri_hilo,
-            callback=lambda res, err: self._cargar_posts("thread:" + uri_hilo) if not err else None)
+            acc, timeline_type="thread:" + uri_hilo, callback=_cargada)
         notificar(_("Conversación abierta como buffer."))
+
+    def _enfocar_publicacion_en_lista(self, db_id, bsky_type):
+        """Lleva el foco a la lista del buffer `bsky_type` (si sigue siendo el activo) y lo sitúa en
+        la publicación `db_id` (o en la primera, si no está)."""
+        f = self.f
+        if f.active_timeline_type != bsky_type:
+            return  # el usuario ya se fue a otro buffer mientras se descargaba
+        try:
+            n = f.lista_items.GetItemCount()
+            if n <= 0:
+                return
+            ids = list(getattr(f, "lista_items_db_ids", []) or [])
+            pos = ids.index(db_id) if db_id in ids else 0
+            pos = min(pos, n - 1)
+            f.lista_items.Focus(pos)
+            f.lista_items.Select(pos)
+            f.lista_items.EnsureVisible(pos)
+            f.lista_items.SetFocus()
+        except Exception as e:
+            log.debug(f"No se pudo llevar el foco a la conversación abierta como buffer: {e}")
 
     def eliminar_buffer_dinamico(self, bsky_type):
         """Quita del árbol un buffer creado por el usuario (búsqueda, cronología de

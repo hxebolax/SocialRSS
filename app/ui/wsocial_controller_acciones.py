@@ -256,29 +256,63 @@ class _AccionesMixin:
         fila = db.query_one("SELECT uri FROM wsocial_posts WHERE id = ?", (db_id,))
         if not fila:
             return
+        # Preferencia: abrir la conversación como BUFFER del árbol con el cursor en esta publicación.
+        if config.get("wsocial", "conversacion_como_buffer", False):
+            self.abrir_como_buffer(db_id, enfocar=True)
+            return
         from .wsocial_dialogs import WSocialThreadViewerDialog
         dlg = WSocialThreadViewerDialog(f, f.active_wsocial_account_id, fila[0])
         dlg.ShowModal()
         dlg.Destroy()
 
-    def abrir_como_buffer(self, db_id):
-        """Convierte una conversación en un buffer permanente del árbol."""
+    def abrir_como_buffer(self, db_id, enfocar=False):
+        """Convierte una conversación en un buffer permanente del árbol.
+
+        enfocar=True (Ctrl+Shift+V con la preferencia "conversación como buffer"): si ya estaba en
+        el árbol se va a ella; al terminar de cargar, el cursor va a la LISTA, a esta publicación."""
         f = self.f
+        acc = f.active_wsocial_account_id
         fila = db.query_one("SELECT uri, author_handle, content FROM wsocial_posts WHERE id = ?",
                             (db_id,))
         if not fila:
             return
         uri, handle, contenido = fila
+        tipo = "thread:" + uri
         hilos = list(config.get("wsocial", "thread_buffers", []))
         if any(h.get("uri") == uri for h in hilos):
-            speak(_("Esa conversación ya está en el árbol."), interrupt=True)
+            if not enfocar:
+                speak(_("Esa conversación ya está en el árbol."), interrupt=True)
+                return
+            self._re_seleccionar(tipo)
+        else:
+            titulo = f"@{handle}: " + (contenido or "")[:40]
+            hilos.append({"uri": uri, "titulo": titulo, "account_id": acc})
+            config.set("wsocial", "thread_buffers", hilos)
+            f._cargar_navegacion()
+            self._re_seleccionar(tipo)
+            notificar(_("Conversación añadida al árbol."))
+        if not enfocar:
             return
-        titulo = f"@{handle}: " + (contenido or "")[:40]
-        hilos.append({"uri": uri, "titulo": titulo, "account_id": f.active_wsocial_account_id})
-        config.set("wsocial", "thread_buffers", hilos)
-        f._cargar_navegacion()
-        self._re_seleccionar("thread:" + uri)
-        notificar(_("Conversación añadida al árbol."))
+
+        def _tras_cargar():
+            if f.active_timeline_type != tipo:
+                return  # el usuario ya se fue a otro buffer mientras se descargaba
+            self.cargar_listado()
+            try:
+                n = f.lista_items.GetItemCount()
+                if n <= 0:
+                    return
+                ids = list(getattr(f, "lista_items_db_ids", []) or [])
+                pos = min(ids.index(db_id) if db_id in ids else 0, n - 1)
+                f.lista_items.Focus(pos)
+                f.lista_items.Select(pos)
+                f.lista_items.EnsureVisible(pos)
+                f.lista_items.SetFocus()
+            except Exception as e:
+                log.debug(f"No se pudo llevar el foco a la conversación de W Social: {e}")
+
+        wsocial_service.cargar_timeline_async(
+            acc, tipo, callback=lambda ok, res: wx.CallAfter(_tras_cargar))
 
     def crear_buffer_usuario(self, did, handle=""):
         """Añade la cronología de una cuenta como buffer permanente."""

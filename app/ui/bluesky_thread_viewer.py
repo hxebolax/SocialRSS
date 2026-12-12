@@ -18,6 +18,7 @@ import wx
 from app.core.speech import speak, notificar, copiar_al_portapapeles
 from app.core.task_manager import task_manager
 from app.services.bluesky import bluesky_service
+from .ui_helpers import evento_media_de_attachments
 
 log = logging.getLogger(__name__)
 
@@ -178,6 +179,11 @@ class BlueskyThreadViewerDialog(wx.Dialog):
             quien = f"{autor}, {respuesta[:1].lower()}{respuesta[1:]}" if respuesta else autor
             self.lista.establecer_lectura(
                 i, ". ".join(x for x in ([f"{quien}: {cuerpo}", fecha] + extras) if x))
+            # Sonido de imagen/audio/vídeo al situarse, como en los buffers (si el usuario lo
+            # activó). Lo moderado o difuminado no suena, igual que en la lista principal.
+            oculta = bool(mod and (mod["difuminar"] or mod["filtrar"] or mod["difuminar_media"]))
+            self.lista.establecer_medios(
+                i, None if oculta else evento_media_de_attachments(p.media_attachments))
         if self.posts:
             # Foco en la publicación desde la que se abrió la conversación (su padre queda justo
             # encima), no en la raíz: en un hilo largo había que buscarla a mano.

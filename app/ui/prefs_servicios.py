@@ -355,6 +355,8 @@ class _PrefServiciosMixin:
         # Activada por defecto en W Social: siempre había puesto la mención del autor.
         self.cb_wsocial_mencionar = self._casilla_mencionar(panel, sizer, "wsocial", True,
                                                             _("W Social"))
+        self.cb_wsocial_conv_buffer = self._casilla_conversacion_buffer(panel, sizer, "wsocial",
+                                                                        _("W Social"))
 
         self.cb_wsocial_no_conservar = wx.CheckBox(
             panel, label=_("No conservar las publicaciones entre sesiones"),
@@ -388,7 +390,7 @@ class _PrefServiciosMixin:
         casilla = wx.CheckBox(
             panel, label=_("Decir a quién responde al principio del texto de las respuestas"),
             name=_("Decir a quién responde en {0}").format(nombre_red))
-        casilla.SetValue(bool(config.get(red, "prefijo_respuesta", False)))
+        casilla.SetValue(bool(config.get(red, "prefijo_respuesta", True)))
         casilla.SetToolTip(_(
             "Antepone \"En respuesta a @usuario\" al texto. También puedes añadir el campo "
             "{reply_to} a la plantilla de lectura para tenerlo en su propia columna."))
@@ -406,6 +408,21 @@ class _PrefServiciosMixin:
             "No hace falta para que se enteren: el servidor ya avisa de tu respuesta a los "
             "autores de encima en el hilo, y cada mención ocupa caracteres. El editor siempre te "
             "dice a quién respondes y quién recibirá el aviso."))
+        sizer.Add(casilla, 0, wx.ALL, 10)
+        return casilla
+
+    def _casilla_conversacion_buffer(self, panel, sizer, red, nombre_red):
+        """Casilla "Ver conversación abre un buffer" de Bluesky / W Social."""
+        casilla = wx.CheckBox(
+            panel, label=_("Ver conversación (Ctrl+Mayús+V) la abre como buffer del árbol y lleva "
+                           "allí el cursor"),
+            name=_("Conversación como buffer en {0}").format(nombre_red))
+        casilla.SetValue(bool(config.get(red, "conversacion_como_buffer", False)))
+        casilla.SetToolTip(_(
+            "En vez del visor en una ventana aparte, la conversación se añade al árbol como un "
+            "buffer más y el cursor queda en la publicación desde la que la abriste. Allí tienes "
+            "los sonidos de multimedia, la plantilla de lectura y el menú de siempre. Se quita del "
+            "árbol desde su menú contextual."))
         sizer.Add(casilla, 0, wx.ALL, 10)
         return casilla
 
@@ -464,6 +481,8 @@ class _PrefServiciosMixin:
                                        _("Bluesky"))
         self.cb_bluesky_mencionar = self._casilla_mencionar(panel, sizer, "bluesky", False,
                                                             _("Bluesky"))
+        self.cb_bluesky_conv_buffer = self._casilla_conversacion_buffer(panel, sizer, "bluesky",
+                                                                        _("Bluesky"))
 
         # Quién puede responder por defecto
         sizer.Add(wx.StaticText(panel, label=_("Quién puede responder por defecto:")), 0, wx.ALL, 5)

@@ -779,6 +779,14 @@ class _AccionesMixin:
         if not uri:
             speak(_("Esta fila no tiene ninguna publicación asociada."), interrupt=True)
             return
+        # Preferencia: abrir la conversación como BUFFER del árbol, con el cursor en la publicación
+        # de origen (allí suenan los avisos de multimedia y se usa el menú completo de siempre).
+        if config.get("bluesky", "conversacion_como_buffer", False):
+            fila = db.query_one("SELECT id FROM bluesky_posts WHERE id = ?",
+                                (f"{self.f.active_bluesky_account_id}:{uri}",))
+            if fila:
+                self.crear_buffer_conversacion(fila[0], enfocar=True)
+                return
         self.ver_hilo_uri(uri)
 
     def ver_hilo_uri(self, uri):

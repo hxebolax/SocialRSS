@@ -381,6 +381,10 @@ class PreferencesDialog(_PrefGeneralMixin, _PrefAccMixin, _PrefServiciosMixin, _
                                ("wsocial", "cb_wsocial_mencionar")):
             if hasattr(self, _casilla):
                 config.set(_red, "mencionar_al_responder", getattr(self, _casilla).GetValue())
+        for _red, _casilla in (("bluesky", "cb_bluesky_conv_buffer"),
+                               ("wsocial", "cb_wsocial_conv_buffer")):
+            if hasattr(self, _casilla):
+                config.set(_red, "conversacion_como_buffer", getattr(self, _casilla).GetValue())
         # Lectura de reposts y respuestas (Bluesky y W Social).
         for _red, _choice, _casilla in (
                 ("bluesky", "choice_bluesky_formato_repost", "cb_bluesky_prefijo_respuesta"),

@@ -655,6 +655,10 @@ class WSocialThreadViewerDialog(wx.Dialog):
                     if respuesta:
                         quien = f"{quien}, {respuesta[:1].lower()}{respuesta[1:]}"
                     self.lista.establecer_lectura(pos, f"{quien}. {p.content}")
+                    # Sonido de imagen/audio/vídeo al situarse, como en los buffers.
+                    from .ui_helpers import evento_media_de_attachments
+                    self.lista.establecer_medios(
+                        pos, evento_media_de_attachments(getattr(p, "media_attachments", None)))
                 if res:
                     # Foco en la publicación desde la que se abrió (su padre queda encima).
                     inicio = next((i for i, p in enumerate(res) if p.uri == self.uri), 0)

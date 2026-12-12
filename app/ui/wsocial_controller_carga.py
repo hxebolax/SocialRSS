@@ -249,7 +249,7 @@ class _CargaMixin:
             repost_name=repost_name if repost_by else "", reply_handle=reply_handle,
             reply_name=reply_name,
             formato_repost=config.get("wsocial", "formato_repost", "original"),
-            prefijo_respuesta=bool(config.get("wsocial", "prefijo_respuesta", False)),
+            prefijo_respuesta=bool(config.get("wsocial", "prefijo_respuesta", True)),
             plantilla=config.get("accessibility", "wsocial_post", "") or "",
             con_usuario=con_usuario,
             mi_handle=self._mi_handle_at() if reply_handle else "")

@@ -398,9 +398,11 @@ nada y no gasta conexión), y en cuanto vuelvas a iniciar sesión todo retoma so
   "Reposteado por" sale **solo en el buffer donde de verdad llegó como repost** (antes se colaba
   también en el feed del autor, en hilos y en búsquedas). Para las respuestas, la plantilla de
   lectura tiene el campo nuevo **{reply_to}** ("En respuesta a @usuario", con su propia columna), y
-  la casilla **"Decir a quién responde al principio del texto"** lo antepone sin tocar la
-  plantilla. Si la original es tuya se lee **"En respuesta a ti"**, y si no se puede saber (por
-  ejemplo, está borrada) no se inventa nada. La **bandeja de entrada** lo lee igual que el buffer.
+  la casilla **"Decir a quién responde al principio del texto"** (en *Preferencias → Bluesky*,
+  **activada por defecto**) lo antepone sin tocar la plantilla: *De Ana. En respuesta a @luis:
+  texto*. Así sabes que es una respuesta sin abrir la conversación. Si la original es tuya se lee
+  **"En respuesta a ti"**, y si no se puede saber (por ejemplo, está borrada) no se inventa nada.
+  La **bandeja de entrada** lo lee igual que el buffer. Si prefieres no oírlo, desmarca la casilla.
 - **Publicaciones citadas:** cuando una publicación cita a otra, la lista lo dice y **la lee**:
   *"Cita de Europa Press (@europapress.es): texto de la cita"* (y cuántos adjuntos lleva). Si la
   cita no se puede ver se avisa (*eliminada o no disponible*, *bloqueada* o *retirada por su
@@ -420,8 +422,16 @@ nada y no gasta conexión), y en cuanto vuelvas a iniciar sesión todo retoma so
 - **Ver la conversación (Ctrl+Mayús+V):** el foco cae en **la publicación desde la que la abriste**,
   con su padre justo encima; cada mensaje dice **a quién responde**, y si el mensaje original ya no
   está (borrado o de una cuenta bloqueada) se dice "en respuesta a una publicación no disponible"
-  en vez de dejar la respuesta suelta. Una conversación **abierta como buffer** cuya publicación
-  inicial se ha borrado ya no sale vacía: se carga desde la publicación con la que la abriste.
+  en vez de dejar la respuesta suelta. Al situarte en un mensaje con imagen, audio o vídeo suena el
+  **mismo aviso de multimedia** que en los buffers (si lo tienes activado en *Preferencias → Accesibilidad → Avisos de multimedia*). Una
+  conversación **abierta como buffer** cuya publicación inicial se ha borrado ya no sale vacía: se
+  carga desde la publicación con la que la abriste.
+- **Conversación como buffer con Ctrl+Mayús+V:** si prefieres que Ctrl+Mayús+V no abra el visor
+  sino que añada la conversación al árbol como un **buffer** más y **lleve allí el cursor**, ya en
+  la publicación desde la que la abriste, marca en *Preferencias → Bluesky* **"Ver conversación
+  (Ctrl+Mayús+V) la abre como buffer del árbol y lleva allí el cursor"**. En el buffer tienes la
+  plantilla de lectura, los sonidos y el menú de siempre; se quita del árbol desde su menú
+  contextual. El menú de la publicación sigue ofreciendo las dos cosas.
 - **Silenciar solo una parte:** en el menú de una publicación, además de "Silenciar autor", están
   **"Silenciar solo sus reposts"** y **"Silenciar solo sus citas"**: sigues viendo lo que escribe,
   pero no lo que reenvía o cita. "Quitar silencio al autor" lo deshace.
@@ -518,8 +528,10 @@ nuevo el usuario y la contraseña de aplicación.
   se refiere e **Intro** abre su conversación (o el perfil, si el aviso es de cuenta).
 - **Republicaciones y respuestas:** las mismas opciones que en Bluesky, en *Preferencias → W
   Social*: cómo se lee una republicación, el campo **{reply_to}** de la plantilla y la casilla para
-  decir a quién responde al principio del texto. El visor de conversación también empieza en la
-  publicación desde la que lo abriste y dice a quién responde cada mensaje.
+  decir a quién responde al principio del texto (activada por defecto). El visor de conversación
+  también empieza en la publicación desde la que lo abriste, dice a quién responde cada mensaje y
+  hace sonar el aviso de multimedia; y, como en Bluesky, puedes pedir que **Ctrl+Mayús+V** abra la
+  conversación **como buffer** con el cursor en esa publicación.
 - **Publicaciones citadas:** como en Bluesky, se lee de quién es la cita y qué dice (campo
   **{quote}** de la plantilla, o al final del texto si la plantilla no lo usa).
 - **Al responder:** igual que en Bluesky, la ventana se titula "Responder a [nombre]" y el campo
@@ -1307,6 +1319,11 @@ de sonidos, buscar actualizaciones, donaciones y Acerca de.
 lee el panel de detalles con las flechas; si se te pierden avisos, sube el "Retardo de los
 mensajes de voz" en Preferencias → Accesibilidad; e instala el **complemento de NVDA** para leer
 completas las publicaciones largas.
+
+**Diálogos abiertos al cambiar de ventana:** si dejas abierto un diálogo (por ejemplo el de nueva
+publicación) y te vas a otra ventana o a otro escritorio virtual, al volver a SocialRSS el diálogo
+se pone delante solo, con el foco donde lo dejaste. Mientras está abierto, la ventana principal no
+atiende el teclado: ciérralo o termínalo para volver a ella.
 
 ## 21. En Linux (GTK 4 con Orca)
 

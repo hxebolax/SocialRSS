@@ -1009,6 +1009,10 @@ class _Mf_acciones_toot:
         COMPLETA se reserva para volver desde la bandeja (la ventana estuvo oculta)."""
         try:
             if event.GetActive():
+                # Activada CON un modal abierto (volver de otro escritorio virtual o de otra ventana):
+                # la principal está deshabilitada y parecería colgada; el modal vuelve al frente.
+                if self._modal_delante():
+                    wx.CallAfter(self._rescatar_modal_al_activar)
                 # Al cerrar un modal (p. ej. el compositor) la ventana se reactiva: repintar lo que
                 # llegó mientras estaba abierto (sin anti-rebote; ver mf_diferido_modal). CallAfter:
                 # el modal termina de desmontarse antes.

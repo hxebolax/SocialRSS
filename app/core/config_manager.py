@@ -276,7 +276,13 @@ DEFAULTS: Dict[str, Any] = {
         # Lectura de reposts: "original" = De Y. [Reposteado por @X] (el de siempre);
         # "repostea" = De X. Reposteó el mensaje de Y.
         "formato_repost": "original",
-        "prefijo_respuesta": False,         # anteponer "En respuesta a @x" al texto
+        # Anteponer "En respuesta a @x" al texto de las respuestas. Activado desde la 1.0.34 (antes
+        # no se veía que un mensaje era respuesta sin abrir la conversación); ver load().
+        "prefijo_respuesta": True,
+        "prefijo_respuesta_revisado": True,
+        # Ctrl+Shift+V abre la conversación como BUFFER del árbol (con el cursor en la publicación de
+        # origen) en vez del visor en un diálogo.
+        "conversacion_como_buffer": False,
         # Al responder, empezar con "@autor @mencionados " (estilo Mastodon). La app oficial no lo
         # hace: el servidor avisa a los autores de encima en el hilo sin menciones.
         "mencionar_al_responder": False,
@@ -308,7 +314,9 @@ DEFAULTS: Dict[str, Any] = {
         # usuario (handle -> DID -> PDS). Esto es solo el que se OFRECE al añadir una cuenta.
         "pds_url": "https://wsocial.eu",
         "formato_repost": "original",       # igual que en Bluesky
-        "prefijo_respuesta": False,
+        "prefijo_respuesta": True,
+        "prefijo_respuesta_revisado": True,
+        "conversacion_como_buffer": False,
         # Al responder, empezar con "@autor @mencionados ". Activado por defecto: W Social siempre
         # había puesto la mención del autor (en Bluesky viene desactivado, como la app oficial).
         "mencionar_al_responder": True,
@@ -662,6 +670,15 @@ class ConfigManager:
                     _audio["mic_device"] = old_tg["mic_device"]
                 if "mic_volume" not in old_audio and "mic_volume" in old_tg:
                     _audio["mic_volume"] = old_tg["mic_volume"]
+            # MIGRACIÓN puntual (1.0.34): "Decir a quién responde" pasa a venir ACTIVADO en Bluesky y
+            # W Social. Todas las configuraciones guardaban False (el valor por defecto de antes), así
+            # que se activa UNA vez; si luego se desactiva en Preferencias, se respeta.
+            for _red in ("bluesky", "wsocial"):
+                _viejo = loaded.get(_red) if isinstance(loaded.get(_red), dict) else {}
+                _sec = self.settings.get(_red)
+                if isinstance(_sec, dict) and not _viejo.get("prefijo_respuesta_revisado"):
+                    _sec["prefijo_respuesta"] = True
+                    _sec["prefijo_respuesta_revisado"] = True
             for seccion, clave in CLAVES_OBSOLETAS:
                 sec = self.settings.get(seccion)
                 if isinstance(sec, dict) and clave in sec:

@@ -15,7 +15,8 @@ entrando en la base de datos (el streaming los guarda desde su hilo) y solo se a
 ponerse al día. Al cerrar el diálogo (la ventana principal se reactiva) o en el siguiente tick sin
 modal, se repinta UNA vez el buffer activo desde la caché.
 
-Metodos: _modal_delante, _diferir_por_modal, _ponerse_al_dia_tras_modal
+Metodos: _modal_delante, _modal_visible_mas_reciente, _rescatar_modal_al_activar,
+_diferir_por_modal, _ponerse_al_dia_tras_modal
 """
 import logging
 import wx
@@ -32,6 +33,37 @@ class _Mf_diferido_modal:
             return any(isinstance(w, wx.Dialog) and w.IsModal() for w in wx.GetTopLevelWindows())
         except Exception:
             return False
+
+    def _modal_visible_mas_reciente(self):
+        """El diálogo modal ABIERTO y visible más interno (el último creado: si el compositor abre una
+        confirmación, es esa la que manda), o None."""
+        try:
+            modales = [w for w in wx.GetTopLevelWindows()
+                       if isinstance(w, wx.Dialog) and w.IsModal() and w.IsShown()]
+            return modales[-1] if modales else None
+        except Exception:
+            return None
+
+    def _rescatar_modal_al_activar(self):
+        """La ventana principal se ha ACTIVADO con un diálogo modal abierto: traerlo al frente.
+
+        Reporte 2026-12-12: con el compositor abierto, cambiar de escritorio virtual (o de ventana) y
+        volver hacía que Windows activara la ventana principal, que está DESHABILITADA mientras dura
+        el modal. Las teclas no hacían nada, Alt+F4 no la cerraba y el lector no decía nada: parecía
+        colgada aunque el hilo de la interfaz respondía (el vigilante no registró ningún bloqueo) y
+        hubo que matar el proceso. Se llama con CallAfter: si la activación venía de CERRAR el modal,
+        para entonces ya no está visible y no se hace nada."""
+        dlg = self._modal_visible_mas_reciente()
+        if dlg is None or not self.IsActive():
+            return
+        log.info("La ventana principal se activó con un diálogo modal abierto (%s): se trae al "
+                 "frente.", dlg.GetTitle() or type(dlg).__name__)
+        try:
+            if dlg.IsIconized():
+                dlg.Iconize(False)
+            dlg.Raise()  # en Windows hace SetForegroundWindow; el diálogo devuelve su foco solo
+        except Exception as e:
+            log.debug(f"No se pudo traer al frente el diálogo modal: {e}")
 
     def _diferir_por_modal(self, borrado=False):
         """Apunta que la lista principal quedó sin repintar por un modal. 'borrado' indica que

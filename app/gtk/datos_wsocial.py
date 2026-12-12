@@ -109,12 +109,18 @@ _COLS = ("p.id, p.uri, p.cid, p.author_did, COALESCE(p.author_handle, ''), COALE
          "COALESCE(p.like_count, 0), COALESCE(p.repost_count, 0), COALESCE(p.reply_count, 0), "
          "COALESCE(p.quote_count, 0), COALESCE(p.liked_uri, ''), COALESCE(p.reposted_uri, ''), "
          "COALESCE(p.bookmarked, 0), COALESCE(p.media_json, '[]'), COALESCE(p.repost_by_name, ''), "
-         "COALESCE(p.reply_parent_uri, ''), COALESCE(p.quote_uri, '')")
+         "COALESCE(p.reply_parent_uri, ''), COALESCE(p.quote_uri, ''), "
+         # A quién responde: lo guardado al descargar o el autor del padre si está en la caché
+         # (igual que la lista de Windows).
+         "COALESCE(NULLIF(p.reply_parent_handle, ''), (SELECT pp.author_handle FROM wsocial_posts pp "
+         "WHERE pp.id = p.account_id || ':' || p.reply_parent_uri), ''), "
+         "COALESCE(NULLIF(p.reply_parent_name, ''), (SELECT pp.author_name FROM wsocial_posts pp "
+         "WHERE pp.id = p.account_id || ':' || p.reply_parent_uri), '')")
 
 
 def _fila_post(r, yo: str, account_id: int) -> Fila:
     (dbid, uri, cid, did, handle, nombre, contenido, creado, indexado, etiquetas, nlikes, nreposts, nresp,
-     ncitas, liked, reposted, marcador, media, repost_por, padre, cita) = r
+     ncitas, liked, reposted, marcador, media, repost_por, padre, cita, resp_handle, resp_nombre) = r
     try:
         adjuntos = len(json.loads(media or "[]"))
     except Exception:
@@ -131,11 +137,12 @@ def _fila_post(r, yo: str, account_id: int) -> Fila:
                        "es_respuesta": bool(padre), "propio": handle.lower() == yo, "cita": cita,
                        "indicadores_fijos": ([_("Respuesta")] if padre else []) + ([_("Cita")] if cita else [])})
     # La cita legible (de quién y qué dice); si no se sabe, el adjunto dice solo «Cita».
-    from app.core.at_lectura import texto_cita, leer_cita_guardada
+    from app.core.at_lectura import texto_cita, leer_cita_guardada, texto_respuesta_a
     cita_txt = texto_cita(leer_cita_guardada("wsocial_posts", dbid)) if cita else ""
     return con_plantilla(fila, "wsocial_post", campos_post_at(
         autor, handle, contenido, repost_por, describir_adjuntos_at(media, bool(cita) and not cita_txt), etiquetas,
-        nlikes, nreposts, nresp, ncitas, True, cita=cita_txt, clave="wsocial_post"))
+        nlikes, nreposts, nresp, ncitas, True, cita=cita_txt, clave="wsocial_post",
+        respuesta=texto_respuesta_a(resp_handle, resp_nombre, yo) if padre else "", red="wsocial"))
 
 
 def listar(account_id: int, timeline: str, limite: int = 200) -> List[Fila]:
@@ -262,9 +269,9 @@ def detalle(fila: Fila) -> tuple:
                      "FROM wsocial_posts p WHERE p.id = ?", (fila.id,))
     if not r:
         return (fila.titulo, "", fila.enlace, "")
-    base, (externo, urls) = r[:21], r[21:]
+    base, (externo, urls) = r[:23], r[23:]
     (dbid, uri, cid, did, handle, nombre, contenido, creado, indexado, etiquetas, nlikes, nreposts, nresp,
-     ncitas, liked, reposted, marcador, media, repost_por, padre, cita) = base
+     ncitas, liked, reposted, marcador, media, repost_por, padre, cita, resp_handle, resp_nombre) = base
     meta = [f"{nombre or handle} (@{handle})", fecha_legible(creado or indexado)]
     partes = []
     if repost_por:
@@ -272,7 +279,9 @@ def detalle(fila: Fila) -> tuple:
     if etiquetas:
         partes.append(_("Advertencia de contenido: {e}").format(e=etiquetas.replace(",", ", ")))
     if padre:
-        partes.append(_("Es una respuesta."))
+        from app.core.at_lectura import texto_respuesta_a
+        partes.append((texto_respuesta_a(resp_handle, resp_nombre, _yo(x["account_id"]))
+                       or _("Es una respuesta")) + ".")
     partes.append(contenido)
     try:
         adj = json.loads(media or "[]")

@@ -126,7 +126,7 @@ class _CargaMixin:
             red="bluesky", autor=autor, handle=handle, repost_handle=repost_by,
             repost_name=repost_name, reply_handle=reply_handle, reply_name=reply_name,
             formato_repost=config.get("bluesky", "formato_repost", "original"),
-            prefijo_respuesta=bool(config.get("bluesky", "prefijo_respuesta", False)),
+            prefijo_respuesta=bool(config.get("bluesky", "prefijo_respuesta", True)),
             plantilla=config.get("accessibility", "bluesky_post", "") or "",
             con_usuario=con_usuario,
             mi_handle=mi_handle(bluesky_service, self.f.active_bluesky_account_id) if reply_handle else "")
