@@ -1013,7 +1013,7 @@ class _Mf_rss_handlers:
         if not db_id:
             return
         if self.active_mastodon_account_id:
-            self._on_ver_detalles_toot(db_id)
+            self._ver_conversacion_mastodon(db_id)
         elif self.active_bluesky_account_id:
             self.bluesky_ctrl.ver_hilo(db_id)
         elif getattr(self, "active_wsocial_account_id", None) and getattr(self, "wsocial_ctrl", None) is not None:

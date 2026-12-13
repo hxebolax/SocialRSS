@@ -119,6 +119,10 @@ class _PrefServiciosMixin:
         self.cb_alt_reminder.SetValue(config.get("mastodon", "alt_text_reminder", True))
         sizer.Add(self.cb_alt_reminder, 0, wx.ALL, 10)
 
+        # Ver conversación (Ctrl+Mayús+V): visor o buffer del árbol (como en Bluesky y W Social).
+        self.cb_mastodon_conv_buffer = self._casilla_conversacion_buffer(panel, sizer, "mastodon",
+                                                                         _("Mastodon"))
+
         # ===================== MOSTRAR EN LA LISTA =====================
         _encabezado(_("Mostrar en la lista"))
 
@@ -412,7 +416,7 @@ class _PrefServiciosMixin:
         return casilla
 
     def _casilla_conversacion_buffer(self, panel, sizer, red, nombre_red):
-        """Casilla "Ver conversación abre un buffer" de Bluesky / W Social."""
+        """Casilla "Ver conversación abre un buffer" de Mastodon, Bluesky y W Social."""
         casilla = wx.CheckBox(
             panel, label=_("Ver conversación (Ctrl+Mayús+V) la abre como buffer del árbol y lleva "
                            "allí el cursor"),

@@ -54,8 +54,9 @@ class BlueskyThreadViewerDialog(wx.Dialog):
     def _init_ui(self):
         s = wx.BoxSizer(wx.VERTICAL)
         s.Add(wx.StaticText(self, label=_(
-            "Cadena de mensajes (orden de lectura). Tecla Aplicaciones o botón Acciones "
-            "para actuar sobre el mensaje enfocado.")), 0, wx.ALL, 6)
+            "Cadena de mensajes (orden de lectura). Intro abre los enlaces; las teclas de los "
+            "buffers, la tecla Aplicaciones o el botón Acciones actúan sobre el mensaje "
+            "enfocado.")), 0, wx.ALL, 6)
         from .accessible_controls import AccessibleListCtrl
         self.lista = AccessibleListCtrl(
             self, style=wx.LC_REPORT | wx.LC_SINGLE_SEL | wx.BORDER_SUNKEN,
@@ -68,6 +69,8 @@ class BlueskyThreadViewerDialog(wx.Dialog):
         self.lista.Bind(wx.EVT_LIST_ITEM_SELECTED, self._on_seleccion)
         self.lista.Bind(wx.EVT_CONTEXT_MENU, lambda e: self._menu())
         self.lista.Bind(wx.EVT_KEY_DOWN, self._on_key)
+        # Intro (o doble clic) abre los enlaces de la publicación, como en los buffers.
+        self.lista.Bind(wx.EVT_LIST_ITEM_ACTIVATED, lambda e: self._accion("enlaces"))
         s.Add(self.lista, 1, wx.EXPAND | wx.ALL, 6)
 
         s.Add(wx.StaticText(self, label=_("Texto completo del mensaje:")), 0, wx.LEFT, 6)
@@ -277,21 +280,25 @@ class BlueskyThreadViewerDialog(wx.Dialog):
             ctrl.ver_perfil(p.author_did)
         elif cual == "descripcion":
             self._ver_descripcion(p)
+        elif cual == "enlaces":
+            self._abrir_enlaces(p)
 
     def _menu(self):
         if self._post_actual() is None:
             speak(_("Enfoca primero un mensaje del hilo."), interrupt=True)
             return
+        from .visor_teclas import con_tecla
         opciones = [
-            (_("Responder (Ctrl+R)"), "responder"),
-            (_("Citar (Ctrl+Mayús+U)"), "citar"),
-            (_("Me gusta / quitar me gusta (Ctrl+B)"), "favorito"),
-            (_("Repostear / deshacer repost"), "repost"),
+            (_("Abrir enlaces (Intro)"), "enlaces"),
+            (con_tecla(_("Responder"), "responder"), "responder"),
+            (con_tecla(_("Citar"), "citar"), "citar"),
+            (con_tecla(_("Me gusta / quitar me gusta"), "favorito"), "favorito"),
+            (con_tecla(_("Repostear / deshacer repost"), "impulsar"), "repost"),
             (_("Añadir o quitar de marcadores"), "marcador"),
-            (_("Traducir (Ctrl+T)"), "traducir"),
-            (_("Ver descripción de la multimedia"), "descripcion"),
-            (_("Abrir en el navegador"), "navegador"),
-            (_("Copiar enlace"), "copiar"),
+            (con_tecla(_("Traducir"), "traducir"), "traducir"),
+            (con_tecla(_("Ver descripción de la multimedia"), "descripcion"), "descripcion"),
+            (con_tecla(_("Abrir en el navegador"), "navegador"), "navegador"),
+            (con_tecla(_("Copiar enlace"), "copiar"), "copiar"),
             (_("Reportar publicación..."), "reportar"),
             (_("Ver perfil del autor..."), "autor"),
         ]
@@ -302,24 +309,40 @@ class BlueskyThreadViewerDialog(wx.Dialog):
         self.PopupMenu(menu)
         menu.Destroy()
 
+    # Acciones con las teclas de la lista principal (visor_teclas.py); "impulsar" = repost.
+    _ACCIONES_TECLA = ("responder", "citar", "favorito", "impulsar", "traducir", "descripcion",
+                       "navegador", "copiar", "menu")
+
     def _on_key(self, event):
-        k = event.GetKeyCode()
-        ctrl = event.ControlDown()
-        shift = event.ShiftDown()
-        if ctrl and not shift and k == ord("R"):
-            self._accion("responder")
-        elif ctrl and shift and k == ord("U"):
-            self._accion("citar")
-        elif ctrl and not shift and k == ord("B"):
-            self._accion("favorito")
-        elif ctrl and not shift and k == ord("T"):
-            self._accion("traducir")
-        elif ctrl and shift and k == ord("D"):
-            self._accion("descripcion")
-        elif k == wx.WXK_WINDOWS_MENU:
+        """Las MISMAS teclas que en los buffers (las del editor de atajos, no las de fábrica)."""
+        from .visor_teclas import accion_de_tecla
+        accion = accion_de_tecla(event, self._ACCIONES_TECLA)
+        if accion == "menu":
             self._menu()
+        elif accion:
+            self._accion("repost" if accion == "impulsar" else accion)
         else:
             event.Skip()
+
+    def _abrir_enlaces(self, p):
+        """Intro: los enlaces de la publicación, como en un buffer; si no tiene, la propia."""
+        from .visor_teclas import abrir_enlaces
+        urls = list(getattr(p, "urls", None) or [])
+        if not urls:
+            from app.core.database import db
+            fila = db.query_one("SELECT urls_json FROM bluesky_posts WHERE id = ?", (p.id,))
+            if fila and fila[0]:
+                try:
+                    urls = list(json.loads(fila[0]) or [])
+                except Exception:
+                    urls = []
+        if not urls and getattr(p, "external_card", None):
+            tarjeta = p.external_card or {}
+            if isinstance(tarjeta, dict) and tarjeta.get("uri"):
+                urls = [tarjeta["uri"]]
+        if not urls and p.uri:
+            urls = [_url_web(p.uri)]
+        abrir_enlaces(self, urls)
 
     def _ver_descripcion(self, p):
         descripciones = [(m.get("alt") or "").strip()

@@ -66,7 +66,8 @@ class XThreadViewerDialog(wx.Dialog):
         s = wx.BoxSizer(wx.VERTICAL)
         s.Add(wx.StaticText(self, label=_(
             "Conversación en orden de lectura: lo que hay encima, la publicación y sus "
-            "respuestas. Tecla Aplicaciones o botón Acciones para actuar sobre la enfocada.")),
+            "respuestas. Intro abre los enlaces; las teclas de los buffers, la tecla Aplicaciones "
+            "o el botón Acciones actúan sobre la enfocada.")),
             0, wx.ALL, 6)
         self.lista = AccessibleListCtrl(self, style=wx.LC_REPORT | wx.LC_SINGLE_SEL | wx.BORDER_SUNKEN,
                                         name=_("Mensajes de la conversación"))
@@ -74,8 +75,11 @@ class XThreadViewerDialog(wx.Dialog):
                                               (_("Fecha"), 130), (_("En respuesta a"), 180))):
             self.lista.InsertColumn(i, titulo, width=ancho)
         self.lista.Bind(wx.EVT_LIST_ITEM_SELECTED, self._on_seleccion)
-        self.lista.Bind(wx.EVT_LIST_ITEM_ACTIVATED, lambda e: self._menu())
+        # Intro abre los enlaces del mensaje, como en los buffers (antes abría el menú, que sigue en
+        # la tecla Aplicaciones); las teclas de los buffers actúan sobre el mensaje enfocado.
+        self.lista.Bind(wx.EVT_LIST_ITEM_ACTIVATED, lambda e: self._abrir_enlaces())
         self.lista.Bind(wx.EVT_CONTEXT_MENU, lambda e: self._menu())
+        self.lista.Bind(wx.EVT_KEY_DOWN, self._on_key)
         s.Add(self.lista, 1, wx.EXPAND | wx.ALL, 6)
 
         s.Add(wx.StaticText(self, label=_("Texto completo del mensaje:")), 0, wx.LEFT, 6)
@@ -182,6 +186,7 @@ class XThreadViewerDialog(wx.Dialog):
         liked, rt, bm = self._estado(d)
         menu = wx.Menu()
         opciones = [
+            (_("Abrir enlaces (Intro)"), self._abrir_enlaces),
             (_("Responder"), self._responder),
             (_("Citar"), lambda: self.ctrl.citar(d.get("db_id"))),
             (_("Quitar me gusta") if liked else _("Me gusta"),
@@ -210,6 +215,43 @@ class XThreadViewerDialog(wx.Dialog):
             self.Bind(wx.EVT_MENU, lambda e, f=fn: f(), it)
         self.PopupMenu(menu)
         menu.Destroy()
+
+    def _on_key(self, event):
+        """Las MISMAS teclas que en los buffers (las del editor de atajos)."""
+        from .visor_teclas import accion_de_tecla
+        d = self._actual()
+        accion = accion_de_tecla(event, ("responder", "citar", "favorito", "impulsar",
+                                          "navegador", "copiar"))
+        if not accion or d is None:
+            event.Skip()
+            return
+        liked, rt, _bm = self._estado(d)
+        if accion == "responder":
+            self._responder()
+        elif accion == "citar":
+            self.ctrl.citar(d.get("db_id"))
+        elif accion == "favorito":
+            self._accion(d, "unlike" if liked else "like")
+        elif accion == "impulsar":
+            self._accion(d, "unretweet" if rt else "retweet")
+        elif accion == "navegador":
+            self.ctrl._abrir_navegador(d.get("author_screen_name"), d.get("tweet_id"))
+        elif accion == "copiar":
+            copiar_al_portapapeles(f"https://x.com/{d.get('author_screen_name')}/status/"
+                                   f"{d.get('tweet_id')}")
+            speak(_("Enlace copiado."), interrupt=True)
+
+    def _abrir_enlaces(self):
+        """Intro: los enlaces del mensaje (uno se abre ya; varios, se pregunta cuál). Si no tiene,
+        el propio mensaje."""
+        d = self._actual()
+        if d is None:
+            return
+        from .visor_teclas import abrir_enlaces, urls_de_texto
+        urls = urls_de_texto(d.get("text") or "")
+        if not urls and d.get("tweet_id"):
+            urls = [f"https://x.com/{d.get('author_screen_name')}/status/{d.get('tweet_id')}"]
+        abrir_enlaces(self, urls)
 
     def _responder(self):
         d = self._actual()

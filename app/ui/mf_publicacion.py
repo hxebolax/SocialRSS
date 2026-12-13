@@ -521,7 +521,38 @@ class _Mf_publicacion:
         self._eliminar_nodo_buffer(nodo)
         notificar(_("Cronología de usuario borrada."))
 
-    def _anadir_buffer_conversacion(self, db_id):
+    def _ver_conversacion_mastodon(self, db_id):
+        """Ctrl+Shift+V en Mastodon. Con la preferencia "conversacion_como_buffer" la conversación
+        se abre como BUFFER del árbol (o se reutiliza si ya estaba) y el cursor va a la lista, sobre
+        la publicación de origen. Si la fila no es una publicación guardada (p. ej. una
+        notificación) o la opción está desactivada, se abre el visor de siempre."""
+        if config.get("mastodon", "conversacion_como_buffer", False):
+            fila = db.query_one(
+                "SELECT COALESCE(reblog_of_id, status_id) FROM mastodon_statuses WHERE id = ?",
+                (db_id,))
+            if fila and fila[0]:
+                self._anadir_buffer_conversacion(db_id, enfocar=True)
+                return
+        self._on_ver_detalles_toot(db_id)
+
+    def _enfocar_toot_en_buffer(self, acc, t_type, db_id):
+        """Lleva el foco a la lista del buffer `t_type` (si sigue activo) sobre `db_id`."""
+        if self.active_mastodon_account_id != acc or str(self.active_timeline_type) != t_type:
+            return  # el usuario ya se fue a otro buffer mientras se descargaba
+        try:
+            n = self.lista_items.GetItemCount()
+            if n <= 0:
+                return
+            ids = list(getattr(self, "lista_items_db_ids", []) or [])
+            pos = min(ids.index(db_id) if db_id in ids else 0, n - 1)
+            self.lista_items.Focus(pos)
+            self.lista_items.Select(pos)
+            self.lista_items.EnsureVisible(pos)
+            self.lista_items.SetFocus()
+        except Exception as e:
+            log.debug(f"No se pudo llevar el foco a la conversación abierta como buffer: {e}")
+
+    def _anadir_buffer_conversacion(self, db_id, enfocar=False):
         """Abre una conversación (hilo) como BUFFER permanente, bajo el nodo 'Conversaciones'
         de la cuenta activa. Descarga ya la cadena de mensajes para que aparezca con contenido.
         Si la publicación es un MENSAJE DIRECTO, el buffer se nombra como conversación privada
@@ -551,20 +582,40 @@ class _Mf_publicacion:
                 display = _("Mensajes directos")
         else:
             display = _("Conversación de {0}").format(autor) if autor else _("Conversación {0}").format(sid)
+        acc = self.active_mastodon_account_id
+        t_type = "thread:{0}".format(sid)
+        # Con enfocar, el cursor acaba sobre el toot ORIGINAL (en el hilo no aparece el impulso).
+        destino = "{0}:{1}".format(acc, sid)
         lista = list(config.get("mastodon", "thread_buffers", []))
-        if any(c.get("account_id") == self.active_mastodon_account_id and str(c.get("status_id")) == sid for c in lista):
-            speak(_("Ya tienes esta conversación abierta como buffer."), interrupt=True)
-            return
-        lista.append({"account_id": self.active_mastodon_account_id, "status_id": sid, "display": display})
-        config.set("mastodon", "thread_buffers", lista)  # set() ya guarda (autosave)
-        self._cargar_navegacion()
-        notificar(_("Conversación añadida como buffer. Descargando los mensajes..."))
+        if any(c.get("account_id") == acc and str(c.get("status_id")) == sid for c in lista):
+            if not enfocar:
+                speak(_("Ya tienes esta conversación abierta como buffer."), interrupt=True)
+                return
+            # Ya existía: ir a ella y actualizarla.
+            self._re_seleccionar_timeline(acc, t_type)
+            notificar(_("Conversación abierta como buffer."))
+        else:
+            lista.append({"account_id": acc, "status_id": sid, "display": display})
+            config.set("mastodon", "thread_buffers", lista)  # set() ya guarda (autosave)
+            self._cargar_navegacion()
+            if enfocar:
+                self._re_seleccionar_timeline(acc, t_type)
+            notificar(_("Conversación añadida como buffer. Descargando los mensajes..."))
+        if enfocar:
+            # Lo que ya hubiera en caché: el cursor va ya a la lista.
+            wx.CallAfter(self._enfocar_toot_en_buffer, acc, t_type, destino)
 
         def _cb(res, err):
             if err:
                 notificar(_("No se pudieron descargar los mensajes: {0}").format(err))
-        mastodon_service.cargar_timeline_async(
-            self.active_mastodon_account_id, timeline_type="thread:{0}".format(sid), callback=_cb)
+            elif enfocar:
+                def _recargar_y_enfocar():
+                    if (self.active_mastodon_account_id == acc
+                            and str(self.active_timeline_type) == t_type):
+                        self._cargar_listado_toots(cache_only=True)
+                        self._enfocar_toot_en_buffer(acc, t_type, destino)
+                wx.CallAfter(_recargar_y_enfocar)
+        mastodon_service.cargar_timeline_async(acc, timeline_type=t_type, callback=_cb)
 
     def _eliminar_nodo_buffer(self, nodo):
         """Quita UN nodo de buffer del árbol al estilo de TWBlue (controller.remove_buffer): mueve

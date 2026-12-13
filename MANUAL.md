@@ -194,9 +194,20 @@ del elemento actual y el total, como en TWBlue ("Inicio, 3 de 120"); se desactiv
   con IA, OCR, reproducir audio/vídeo, abrir en navegador, **"Borrar y volver a redactar"** (tus
   toots: los borra y reabre el compositor con el texto original), **alias local** del autor
   (cambia cómo se lee su nombre solo en tu equipo) y fijar/desfijar según el estado real.
-- **Visor de conversación (Ctrl+Mayús+V):** el hilo completo en una lista navegable, con los
-  mismos atajos (Ctrl+R, Ctrl+B, Ctrl+T…), resumen con IA, traducción, exportación y **"Abrir
-  como buffer"** (la conversación queda como un buffer persistente del árbol).
+- **Visor de conversación (Ctrl+Mayús+V):** el hilo completo en una lista navegable, con
+  resumen con IA, traducción, exportación y **"Abrir como buffer"** (la conversación queda como un
+  buffer persistente del árbol). Funciona como un buffer: **Intro abre los enlaces** del mensaje
+  enfocado (si tiene uno se abre directamente; si tiene varios, eliges cuál) y las **mismas teclas
+  que en la lista** (responder, favorito, citar, impulsar, traducir, abrir en el navegador, copiar
+  el enlace, menú contextual…), incluidas las que hayas cambiado en el editor de atajos. El menú
+  Acciones dice qué tecla tiene cada opción. Lo mismo vale para los visores de Bluesky, W Social
+  y X.
+- **Conversación como buffer con Ctrl+Mayús+V:** si prefieres trabajar la conversación desde el
+  árbol (con todas las opciones del buffer), marca en *Preferencias → Mastodon* **"Ver
+  conversación (Ctrl+Mayús+V) la abre como buffer del árbol y lleva allí el cursor"**. Ctrl+Mayús+V
+  añadirá la conversación al árbol (o irá a ella si ya estaba), la actualizará y dejará el cursor
+  en la lista, sobre la publicación desde la que la abriste. Viene desmarcada. Se quita del
+  árbol desde su menú contextual.
 - **Marcador de lectura sincronizado:** en Inicio/Notificaciones/Menciones retomas donde lo
   dejaste (aunque leyeras desde otro cliente) y tu posición se envía al servidor al detenerte.
   Solo avanza: subir a releer algo antiguo no la hace retroceder. Se aplica la primera vez que

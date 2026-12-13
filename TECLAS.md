@@ -146,7 +146,7 @@ Telegram y RSS no crean publicaciones. En PeerTube solo aplican **Ctrl+B** (me g
 | **Ctrl+I** | Describir imagen con IA (Mastodon, Bluesky y X) |
 | **Ctrl+Shift+O** | Extraer texto de imagen (OCR; Mastodon, Bluesky y X) |
 | **Ctrl+Shift+D** | Ver la descripción (texto alternativo) de la multimedia |
-| **Ctrl+Shift+V** | Ver la conversación o hilo de la publicación (Mastodon, Bluesky y X). En Bluesky y W Social puedes hacer que la abra como buffer del árbol, con el cursor en la publicación (Preferencias) |
+| **Ctrl+Shift+V** | Ver la conversación o hilo de la publicación (Mastodon, Bluesky y X). En Mastodon, Bluesky y W Social puedes hacer que la abra como buffer del árbol, con el cursor en la publicación (Preferencias). En el visor, Intro abre los enlaces y funcionan las mismas teclas que en la lista |
 | **Ctrl+Shift+T** | Ver el texto completo en un cuadro de solo lectura |
 | **Ctrl+Shift+G** | Abrir la cronología de un usuario: ofrece las cuentas de la publicación que tengas delante (quien la impulsó, el autor, la citada y los mencionados, nunca la tuya) y, si prefieres otra, la escribes. Mastodon, Bluesky y X |
 

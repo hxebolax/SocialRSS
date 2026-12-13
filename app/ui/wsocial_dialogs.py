@@ -600,6 +600,9 @@ class WSocialThreadViewerDialog(wx.Dialog):
         self.lista.InsertColumn(1, _("Contenido"), width=420)
         self.lista.InsertColumn(2, _("Fecha"), width=120)
         self.lista.InsertColumn(3, _("En respuesta a"), width=200)
+        # Intro abre los enlaces y las teclas de los buffers actúan sobre la publicación enfocada.
+        self.lista.Bind(wx.EVT_LIST_ITEM_ACTIVATED, lambda e: self._abrir_enlaces())
+        self.lista.Bind(wx.EVT_KEY_DOWN, self._on_key)
         s.Add(self.lista, 1, wx.EXPAND | wx.ALL, 5)
 
         fila = wx.BoxSizer(wx.HORIZONTAL)
@@ -700,6 +703,45 @@ class WSocialThreadViewerDialog(wx.Dialog):
             wsocial_service.ejecutar_accion_post_async(
                 self.account_id, p.id, "repost",
                 callback=lambda ok, r: speak(_("Republicada.") if ok else str(r), interrupt=True))
+
+    def _on_key(self, event):
+        """Las MISMAS teclas que en los buffers (las del editor de atajos)."""
+        from .visor_teclas import accion_de_tecla
+        accion = accion_de_tecla(event, ("responder", "citar", "favorito", "impulsar"))
+        if accion == "responder":
+            self._on_responder(None)
+        elif accion == "citar":
+            p = self._post_seleccionado()
+            if p:
+                dlg = WSocialComposeDialog(self, self.account_id, quote_uri=p.uri)
+                dlg.ShowModal()
+                dlg.Destroy()
+        elif accion == "favorito":
+            self._on_like(None)
+        elif accion == "impulsar":
+            self._on_repost(None)
+        else:
+            event.Skip()
+
+    def _abrir_enlaces(self):
+        """Intro: los enlaces de la publicación (uno se abre ya; varios, se pregunta cuál)."""
+        p = self._post_seleccionado()
+        if not p:
+            return
+        import json
+        from .visor_teclas import abrir_enlaces
+        urls = list(getattr(p, "urls", None) or [])
+        if not urls:
+            fila = db.query_one("SELECT urls_json FROM wsocial_posts WHERE id = ?", (p.id,))
+            if fila and fila[0]:
+                try:
+                    urls = list(json.loads(fila[0]) or [])
+                except Exception:
+                    urls = []
+        tarjeta = getattr(p, "external_card", None)
+        if not urls and isinstance(tarjeta, dict) and tarjeta.get("uri"):
+            urls = [tarjeta["uri"]]
+        abrir_enlaces(self, urls)
 
     def _on_buffer(self, event):
         p = self._post_seleccionado()

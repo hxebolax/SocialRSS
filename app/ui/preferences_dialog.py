@@ -381,7 +381,8 @@ class PreferencesDialog(_PrefGeneralMixin, _PrefAccMixin, _PrefServiciosMixin, _
                                ("wsocial", "cb_wsocial_mencionar")):
             if hasattr(self, _casilla):
                 config.set(_red, "mencionar_al_responder", getattr(self, _casilla).GetValue())
-        for _red, _casilla in (("bluesky", "cb_bluesky_conv_buffer"),
+        for _red, _casilla in (("mastodon", "cb_mastodon_conv_buffer"),
+                               ("bluesky", "cb_bluesky_conv_buffer"),
                                ("wsocial", "cb_wsocial_conv_buffer")):
             if hasattr(self, _casilla):
                 config.set(_red, "conversacion_como_buffer", getattr(self, _casilla).GetValue())

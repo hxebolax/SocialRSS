@@ -216,6 +216,9 @@ DEFAULTS: Dict[str, Any] = {
         "alt_text_reminder": True,
         # Comportamiento al impulsar: "ask" (preguntar), "boost" (directo), "quote" (citar)
         "boost_mode": "ask",
+        # Ctrl+Shift+V abre la conversación como BUFFER del árbol (cursor en la publicación de
+        # origen) en vez del visor en un diálogo. Igual que en Bluesky y W Social.
+        "conversacion_como_buffer": False,
         # Leer del servidor (instancia) la visibilidad por defecto al publicar y si se
         # muestra el contenido sensible (read_preferences_from_instance de TWBlue).
         "read_preferences_from_instance": False,

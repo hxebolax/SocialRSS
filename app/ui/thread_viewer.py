@@ -48,9 +48,10 @@ class ThreadViewerDialog(wx.Dialog):
     def _init_ui(self):
         sizer = wx.BoxSizer(wx.VERTICAL)
         
-        sizer.Add(wx.StaticText(self, label=_("Cadena de mensajes (cronológico). Pulsa la tecla "
-                                              "de aplicación o el botón Acciones para responder, "
-                                              "citar, etc. al mensaje enfocado:")), 0, wx.ALL, 5)
+        sizer.Add(wx.StaticText(self, label=_("Cadena de mensajes (cronológico). Intro abre los "
+                                              "enlaces; las teclas de los buffers, la tecla de "
+                                              "aplicación o el botón Acciones actúan sobre el "
+                                              "mensaje enfocado:")), 0, wx.ALL, 5)
 
         # Lista accesible
         self.lista_hilo = AccessibleListCtrl(
@@ -66,6 +67,8 @@ class ThreadViewerDialog(wx.Dialog):
         # Interactuar con el mensaje enfocado (como en el timeline): menú contextual y atajos.
         self.lista_hilo.Bind(wx.EVT_LIST_ITEM_RIGHT_CLICK, lambda e: self._menu())
         self.lista_hilo.Bind(wx.EVT_KEY_DOWN, self._on_key)
+        # Intro (o doble clic) abre los enlaces del mensaje, como en los buffers.
+        self.lista_hilo.Bind(wx.EVT_LIST_ITEM_ACTIVATED, lambda e: self._accion("enlaces"))
 
         sizer.Add(self.lista_hilo, 3, wx.EXPAND | wx.ALL, 5)
         
@@ -356,6 +359,12 @@ class ThreadViewerDialog(wx.Dialog):
         elif cual == "ia_imagen":
             self._on_describir_imagen()
             return
+        elif cual == "menu":
+            self._menu()
+            return
+        elif cual == "enlaces":
+            self._abrir_enlaces()
+            return
         db_id = self._db_id_actual()
         if not db_id:
             speak(_("Enfoca primero un mensaje del hilo."), interrupt=True)
@@ -395,17 +404,19 @@ class ThreadViewerDialog(wx.Dialog):
                 and not fsrv.esta_revelado(self._clave_filtro(idx_f))):
             it_f = menu.Append(wx.ID_ANY, _("Mostrar de todos modos (filtrada)"))
             self.Bind(wx.EVT_MENU, lambda e: self._on_mostrar_filtrado(), it_f)
+        from .visor_teclas import con_tecla
         opciones = [
-            (_("Responder (Ctrl+R)"), "responder"),
-            (_("Citar (Ctrl+Shift+U)"), "citar"),
-            (_("Marcar/quitar favorito (Ctrl+B)"), "favorito"),
+            (_("Abrir enlaces (Intro)"), "enlaces"),
+            (con_tecla(_("Responder"), "responder"), "responder"),
+            (con_tecla(_("Citar"), "citar"), "citar"),
+            (con_tecla(_("Marcar/quitar favorito"), "favorito"), "favorito"),
             (_("Guardar/quitar marcador"), "marcador"),
-            (_("Impulsar / citar"), "impulsar"),
-            (_("Traducir (Ctrl+T)"), "traducir"),
-            (_("Ver descripción de la multimedia (Ctrl+Mayús+D)"), "descripcion"),
-            (_("Describir imagen con IA (Ctrl+I)"), "ia_imagen"),
-            (_("Abrir en el navegador"), "navegador"),
-            (_("Copiar enlace"), "copiar"),
+            (con_tecla(_("Impulsar / citar"), "impulsar"), "impulsar"),
+            (con_tecla(_("Traducir"), "traducir"), "traducir"),
+            (con_tecla(_("Ver descripción de la multimedia"), "descripcion"), "descripcion"),
+            (con_tecla(_("Describir imagen con IA"), "ia_imagen"), "ia_imagen"),
+            (con_tecla(_("Abrir en el navegador"), "navegador"), "navegador"),
+            (con_tecla(_("Copiar enlace"), "copiar"), "copiar"),
             (_("Reportar publicación..."), "reportar"),
             (_("Ver detalles del autor..."), "autor"),
             (_("Ver tarjeta de enlace..."), "tarjeta"),
@@ -416,25 +427,45 @@ class ThreadViewerDialog(wx.Dialog):
         self.lista_hilo.PopupMenu(menu)
         menu.Destroy()
 
+    # Acciones que el visor sabe hacer con las teclas de la lista principal (visor_teclas.py).
+    _ACCIONES_TECLA = ("responder", "citar", "favorito", "impulsar", "traducir", "descripcion",
+                       "ia_imagen", "navegador", "copiar", "menu")
+
     def _on_key(self, event):
-        key = event.GetKeyCode()
-        mod = event.GetModifiers()
-        if mod == wx.ACCEL_CTRL and key == ord('R'):
-            self._accion("responder")
-        elif mod == (wx.ACCEL_CTRL | wx.ACCEL_SHIFT) and key == ord('U'):
-            self._accion("citar")
-        elif mod == wx.ACCEL_CTRL and key == ord('B'):
-            self._accion("favorito")
-        elif mod == wx.ACCEL_CTRL and key == ord('T'):
-            self._accion("traducir")
-        elif mod == (wx.ACCEL_CTRL | wx.ACCEL_SHIFT) and key == ord('D'):
-            self._on_ver_descripcion()
-        elif mod == wx.ACCEL_CTRL and key == ord('I'):
-            self._on_describir_imagen()
-        elif key == wx.WXK_WINDOWS_MENU:  # tecla de aplicación
-            self._menu()
+        """Las MISMAS teclas que en los buffers (las del editor de atajos, no las de fábrica)."""
+        from .visor_teclas import accion_de_tecla
+        accion = accion_de_tecla(event, self._ACCIONES_TECLA)
+        if accion:
+            self._accion(accion)
         else:
             event.Skip()
+
+    def _abrir_enlaces(self):
+        """Intro: los enlaces del mensaje enfocado, igual que en un buffer (uno se abre ya; si hay
+        varios, se pregunta cuál). Sin enlaces, se ofrece el de la propia publicación."""
+        from .visor_teclas import abrir_enlaces, urls_de_html
+        t = self._toot_actual()
+        if t is None:
+            speak(_("Enfoca primero un mensaje del hilo."), interrupt=True)
+            return
+        urls = []
+        db_id = self._db_id_actual()
+        if db_id:
+            fila = db.query_one("SELECT urls_json FROM mastodon_statuses WHERE id = ?", (db_id,))
+            if fila and fila[0]:
+                try:
+                    urls = list(json.loads(fila[0]) or [])
+                except Exception:
+                    urls = []
+        if not urls:
+            urls = urls_de_html(t.get("content") or "")
+        if not urls:
+            tarjeta = t.get("card") or {}
+            if isinstance(tarjeta, dict) and tarjeta.get("url"):
+                urls = [tarjeta["url"]]
+        if not urls and (t.get("url") or t.get("uri")):
+            urls = [t.get("url") or t.get("uri")]
+        abrir_enlaces(self, urls)
 
     def _on_abrir_como_buffer(self, event):
         """Abre esta conversación como un buffer permanente en el árbol y cierra el visor."""
