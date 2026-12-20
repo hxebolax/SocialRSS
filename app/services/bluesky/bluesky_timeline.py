@@ -350,6 +350,9 @@ class _TimelineMixin:
             content = _g(record, "text", default="") or ""
             created_at = _g(record, "created_at", "createdAt", default="") or ""
             indexed_at = _g(post, "indexed_at", "indexedAt", default="") or created_at
+            # Edición (Bluesky, dic. 2026): el SDK 0.0.75 aún no declara el campo, pero lo
+            # conserva como extra con su nombre del lexicón.
+            edited_at = str(_g(post, "edited_at", "editedAt", default="") or "")
 
             langs_list = _g(record, "langs", default=None) or []
             langs = ",".join(langs_list) if langs_list else ""
@@ -498,8 +501,8 @@ class _TimelineMixin:
                 reply_parent_uri, reply_parent_cid, quote_uri, like_count, repost_count,
                 reply_count, quote_count, liked_uri, reposted_uri, bookmarked, media_json,
                 external_json, urls_json, repost_by_name, repost_by_handle, known_likers,
-                reply_parent_handle, reply_parent_name, mod_json
-            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                reply_parent_handle, reply_parent_name, mod_json, edited_at
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             ON CONFLICT(id) DO UPDATE SET
                 cid=excluded.cid, content=excluded.content, indexed_at=excluded.indexed_at,
                 like_count=excluded.like_count, repost_count=excluded.repost_count,
@@ -512,7 +515,8 @@ class _TimelineMixin:
                 reply_parent_handle=COALESCE(NULLIF(excluded.reply_parent_handle,''),
                                              bluesky_posts.reply_parent_handle),
                 reply_parent_name=COALESCE(NULLIF(excluded.reply_parent_name,''),
-                                           bluesky_posts.reply_parent_name);
+                                           bluesky_posts.reply_parent_name),
+                edited_at=COALESCE(NULLIF(excluded.edited_at,''), bluesky_posts.edited_at);
             """
             # FTS condicional: leer lo ya indexado antes de sobrescribir; si texto/autor no cambian
             # (refresco de contadores), nos saltamos el DELETE+INSERT de FTS.
@@ -525,6 +529,7 @@ class _TimelineMixin:
                 reply_count, quote_count, liked_uri, reposted_uri, bookmarked, media_json,
                 external_json, urls_json, repost_by_name, repost_by_handle,
                 known_likers_json(viewer), reply_parent_handle, reply_parent_name, mod_json,
+                edited_at,
             ))
 
             try:

@@ -59857,6 +59857,282 @@ msgstr "{0} times"
 msgid "{n} comprobaciones"
 msgstr "{n} checks"
 
+msgid "&Continuar: abrir el navegador para autorizar"
+msgstr "&Continue: open the browser to authorize"
+
+msgid "&Guardar como buffer"
+msgstr "&Save as buffer"
+
+msgid ""
+"Abre la página de su servidor en el navegador para que autorice la "
+"aplicación. Allí obtendrá el código que se pide en el paso 2, que aparece al"
+" pulsar este botón."
+msgstr ""
+"Opens your server's page in the browser so you can authorize the "
+"application. There you will get the code requested in step 2, which appears "
+"when you press this button."
+
+msgid "Abrir enlaces (Intro)"
+msgstr "Open links (Enter)"
+
+msgid ""
+"Bluesky guardó la edición pero aún no la muestra. Puede tardar o haberla "
+"rechazado: solo se admite una edición, en los 5 primeros minutos y en "
+"cuentas con al menos 7 días."
+msgstr ""
+"Bluesky saved the edit but does not show it yet. It may be slow or it may "
+"have rejected it: only one edit is allowed, within the first 5 minutes and "
+"on accounts at least 7 days old."
+
+msgid ""
+"Bluesky solo permite UNA edición. Puedes cambiar el texto y las "
+"descripciones de las imágenes, pero no quitar ni añadir enlaces, menciones o"
+" etiquetas."
+msgstr ""
+"Bluesky only allows ONE edit. You can change the text and the image "
+"descriptions, but you cannot remove or add links, mentions or tags."
+
+msgid ""
+"Cadena de mensajes (cronológico). Intro abre los enlaces; las teclas de los "
+"buffers, la tecla de aplicación o el botón Acciones actúan sobre el mensaje "
+"enfocado:"
+msgstr ""
+"Message chain (chronological). Enter opens links; the buffer keys, the "
+"application key or the Actions button act on the focused message:"
+
+msgid ""
+"Cadena de mensajes (orden de lectura). Intro abre los enlaces; las teclas de"
+" los buffers, la tecla Aplicaciones o el botón Acciones actúan sobre el "
+"mensaje enfocado."
+msgstr ""
+"Message chain (reading order). Enter opens links; the buffer keys, the "
+"Applications key or the Actions button act on the focused message."
+
+msgid "Cargando la publicación para editar..."
+msgstr "Loading the post to edit..."
+
+msgid "Cargando la publicación para editar…"
+msgstr "Loading the post to edit…"
+
+msgid ""
+"Cierra esta ventana y guarda la cronología de este usuario como un buffer "
+"permanente en «Cronologías de usuarios»."
+msgstr ""
+"Closes this window and saves this user's timeline as a permanent buffer "
+"under \"User timelines\"."
+
+msgid "Completar &registro"
+msgstr "Complete &registration"
+
+msgid "Completar registro"
+msgstr "Complete registration"
+
+msgid "Conectando con la IA para analizar {0} imágenes..."
+msgstr "Connecting to the AI to analyze {0} images..."
+
+msgid "Continuar: abrir el navegador para autorizar"
+msgstr "Continue: open the browser to authorize"
+
+msgid "Conversación como buffer en {0}"
+msgstr "Conversation as buffer in {0}"
+
+msgid ""
+"Conversación en orden de lectura: lo que hay encima, la publicación y sus "
+"respuestas. Intro abre los enlaces; las teclas de los buffers, la tecla "
+"Aplicaciones o el botón Acciones actúan sobre la enfocada."
+msgstr ""
+"Conversation in reading order: what comes above, the post and its replies. "
+"Enter opens links; the buffer keys, the Applications key or the Actions "
+"button act on the focused one."
+
+msgid ""
+"Corrige el texto. Los enlaces, menciones y etiquetas deben seguir tal cual."
+msgstr "Correct the text. Links, mentions and tags must stay as they are."
+
+msgid "Describiendo {n} imágenes con IA…"
+msgstr "Describing {n} images with AI…"
+
+msgid "Descripción de la imagen {0}:"
+msgstr "Description of image {0}:"
+
+msgid "Dirección de publicación no válida."
+msgstr "Invalid post address."
+
+msgid "Editar publicación de Bluesky"
+msgstr "Edit Bluesky post"
+
+msgid "El texto no puede quedar vacío."
+msgstr "The text cannot be empty."
+
+msgid ""
+"En vez del visor en una ventana aparte, la conversación se añade al árbol "
+"como un buffer más y el cursor queda en la publicación desde la que la "
+"abriste. Allí tienes los sonidos de multimedia, la plantilla de lectura y el"
+" menú de siempre. Se quita del árbol desde su menú contextual."
+msgstr ""
+"Instead of the viewer in a separate window, the conversation is added to the"
+" tree as another buffer and the cursor stays on the post you opened it from."
+" There you have the media sounds, the reading template and the usual menu. "
+"It is removed from the tree from its context menu."
+
+msgid "Es una respuesta"
+msgstr "It is a reply"
+
+msgid "Escriba primero la dirección de su servidor."
+msgstr "First type your server's address."
+
+msgid "Escribe primero la dirección de tu servidor."
+msgstr "First type your server's address."
+
+msgid ""
+"Esta publicación ya se editó una vez. Bluesky solo permite una edición."
+msgstr "This post has already been edited once. Bluesky only allows one edit."
+
+msgid "Extrayendo el texto de {0} imágenes..."
+msgstr "Extracting the text of {0} images..."
+
+msgid "Extrayendo el texto de {n} imágenes…"
+msgstr "Extracting the text of {n} images…"
+
+msgid ""
+"Falta «{0}» en el texto editado. Bluesky no deja quitar ni cambiar enlaces, "
+"menciones ni etiquetas al editar: solo el resto del texto."
+msgstr ""
+"\"{0}\" is missing from the edited text. Bluesky does not let you remove or "
+"change links, mentions or tags when editing: only the rest of the text."
+
+msgid "Guardando la edición..."
+msgstr "Saving the edit..."
+
+msgid "Guardando la edición…"
+msgstr "Saving the edit…"
+
+msgid "Imagen {0} de {1}: {2}"
+msgstr "Image {0} of {1}: {2}"
+
+msgid ""
+"La publicación ha cambiado desde que abriste el editor. Vuelve a abrirlo "
+"para editar la versión actual."
+msgstr ""
+"The post has changed since you opened the editor. Open it again to edit the "
+"current version."
+
+msgid ""
+"La publicación ha cambiado desde que abriste el editor. Vuelve a abrirlo."
+msgstr "The post has changed since you opened the editor. Open it again."
+
+msgid "La publicación ha cambiado; actualiza el buffer antes de editarla."
+msgstr "The post has changed; refresh the buffer before editing it."
+
+msgid ""
+"La publicación tiene un enlace o mención con un formato que no se puede "
+"conservar al editar."
+msgstr ""
+"The post has a link or mention in a format that cannot be kept when editing."
+
+msgid "Los enlaces, menciones y etiquetas deben seguir tal cual."
+msgstr "Links, mentions and tags must stay as they are."
+
+msgid "Marcar/quitar favorito"
+msgstr "Add/remove favorite"
+
+msgid ""
+"No hay resumen de {0} para tu cuenta: el servidor solo lo prepara durante la"
+" temporada del resumen (del 10 al 31 de diciembre) y para cuentas que ese "
+"año escribieron al menos una publicación con hashtag y una pública o no "
+"listada."
+msgstr ""
+"There is no {0} wrap-up for your account: the server only prepares it during"
+" the wrap-up season (December 10 to 31) and for accounts that wrote at least"
+" one post with a hashtag and one public or unlisted post that year."
+
+msgid ""
+"No hay resumen de {0} para tu cuenta: tu servidor no tiene activa ahora la "
+"temporada del resumen (va del 10 al 31 de diciembre y la activa el "
+"administrador)."
+msgstr ""
+"There is no {0} wrap-up for your account: your server does not have the "
+"wrap-up season active right now (it runs from December 10 to 31 and the "
+"administrator enables it)."
+
+msgid "No se pudo cargar la publicación para editar: {0}"
+msgstr "Could not load the post to edit: {0}"
+
+msgid "No se pudo cargar la publicación para editar: {e}"
+msgstr "Could not load the post to edit: {e}"
+
+msgid "No se pudo editar la publicación: {0}"
+msgstr "Could not edit the post: {0}"
+
+msgid "No se pudo editar la publicación: {e}"
+msgstr "Could not edit the post: {e}"
+
+msgid "No se pudo leer la publicación original."
+msgstr "Could not read the original post."
+
+msgid "Publicación editada."
+msgstr "Post edited."
+
+msgid "Se acabó el tiempo para editar."
+msgstr "Time to edit is over."
+
+msgid "Solo puedes editar tus propias publicaciones."
+msgstr "You can only edit your own posts."
+
+msgid "Texto alternativo de la imagen para quien no la ve."
+msgstr "Alternative text of the image for those who cannot see it."
+
+msgid "Tiempo restante para editar: {0}"
+msgstr "Time left to edit: {0}"
+
+msgid "Todas las imágenes ({n})"
+msgstr "All images ({n})"
+
+msgid ""
+"Tu servidor tiene activo el resumen de {0}, pero dice que tu cuenta no "
+"cumple los requisitos. Mastodon solo lo prepara si este año has escrito al "
+"menos una publicación con un hashtag y al menos una pública o no listada. "
+"Cuando la tengas, vuelve a abrir «Resumen del año»."
+msgstr ""
+"Your server has the {0} wrap-up active, but it says your account does not "
+"meet the requirements. Mastodon only prepares it if this year you wrote at "
+"least one post with a hashtag and at least one public or unlisted post. Once"
+" you have them, open \"Year wrap-up\" again."
+
+msgid ""
+"Ver conversación (Ctrl+Mayús+V) la abre como buffer del árbol y lleva allí "
+"el cursor"
+msgstr ""
+"View conversation (Ctrl+Shift+V) opens it as a tree buffer and moves the "
+"cursor there"
+
+msgid ""
+"Ya han pasado los 5 minutos en los que Bluesky permite editar una "
+"publicación."
+msgstr ""
+"The 5 minutes in which Bluesky allows editing a post have already passed."
+
+msgid "_Editar mi publicación (5 minutos)…"
+msgstr "_Edit my post (5 minutes)…"
+
+msgid "_Guardar la edición"
+msgstr "_Save the edit"
+
+msgid "_Texto de la publicación:"
+msgstr "_Post text:"
+
+msgid "no se pudo analizar ({0})"
+msgstr "could not be analyzed ({0})"
+
+msgid "no se reconoció ningún texto"
+msgstr "no text was recognized"
+
+msgid "sin resultado"
+msgstr "no result"
+
+msgid "¿Quieres ver el de {0}?"
+msgstr "Do you want to see the one for {0}?"
+
 #~ msgid "&Chats (Espacio marca o desmarca; puedes elegir varios):"
 #~ msgstr "&Chats (Mark or uncheck space; you can choose several):"
 

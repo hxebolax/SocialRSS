@@ -231,6 +231,15 @@ class _BlueskyMixin:
         from .dialogos_bluesky import DialogoPublicarBsky
         DialogoPublicarBsky(self, x["account_id"], cita_uri=x["uri"]).present()
 
+    def bsky_editar(self):
+        """Edición de Bluesky (una vez, en los 5 minutos siguientes a publicar)."""
+        obj = self._bsky_obj()
+        x = obj.fila.extra if obj else {}
+        if not obj or not x.get("uri") or x.get("tipo") == "notificacion":
+            return
+        from .dialogos_bluesky_editar import editar
+        editar(self, x["account_id"], x["uri"], bool(x.get("propio")) and not x.get("impulsado_por"))
+
     def bsky_borrar(self):
         obj = self._bsky_obj(mensajes=True)
         if not obj:

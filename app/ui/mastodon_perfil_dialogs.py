@@ -6,6 +6,7 @@ import wx
 import wx.adv
 
 from app.core.speech import speak, notificar
+from app.core.config_manager import config
 from app.core.database import db
 from app.services.mastodon.mastodon_service import mastodon_service
 from .accessible_controls import AccessibleListCtrl, AccessibleTextCtrl
@@ -483,12 +484,30 @@ class PublicacionesUsuarioDialog(wx.Dialog):
         b_acc = wx.Button(self, label=_("&Acciones..."))
         b_acc.Bind(wx.EVT_BUTTON, lambda e: self._menu())
         btns.Add(b_acc, 0, wx.ALL, 5)
+        # Guardar como buffer permanente (Cronologías de usuarios). El buffer se crea al cerrar
+        # la ventana (guardar_como_buffer): reconstruir el árbol con este modal delante atascaba.
+        self.guardar_como_buffer = None
+        self.btn_guardar = wx.Button(self, label=_("&Guardar como buffer"))
+        self.btn_guardar.SetHelpText(_("Cierra esta ventana y guarda la cronología de este usuario "
+                                       "como un buffer permanente en «Cronologías de usuarios»."))
+        self.btn_guardar.Bind(wx.EVT_BUTTON, self._on_guardar_buffer)
+        btns.Add(self.btn_guardar, 0, wx.ALL, 5)
         btns.AddStretchSpacer()
         btns.Add(wx.Button(self, wx.ID_CANCEL, _("&Cerrar")), 0, wx.ALL, 5)
         s.Add(btns, 0, wx.EXPAND | wx.ALL, 5)
         self.SetSizer(s)
         self.CenterOnParent()
+        self._display = acct
         self._cargar()
+
+    def _on_guardar_buffer(self, event=None):
+        ya = any(u.get("account_id") == self.account_id and u.get("acct") == (self.acct or "").lstrip("@")
+                 for u in config.get("mastodon", "user_timelines", []))
+        if ya:
+            speak(_("Ya tienes una cronología de ese usuario."), interrupt=True)
+            return
+        self.guardar_como_buffer = self._display or self.acct
+        self.EndModal(wx.ID_OK)
 
     def _cargar(self):
         speak(_("Cargando publicaciones de {0}...").format(self.acct), interrupt=True)
@@ -501,6 +520,7 @@ class PublicacionesUsuarioDialog(wx.Dialog):
                 speak(aviso, interrupt=True)
                 return
             self.lbl.SetLabel(_("Publicaciones de {0} (@{1}):").format(res["display"], res["acct"]))
+            self._display = res.get("display") or self.acct
             self._db_ids = [it["db_id"] for it in res["items"]]
             self._pinned = {it["db_id"] for it in res["items"] if it.get("pinned")}
             self._aplicar_filtros_servidor()

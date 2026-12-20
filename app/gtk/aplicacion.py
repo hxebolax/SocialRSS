@@ -181,6 +181,7 @@ def _menu() -> Gio.Menu:
                                   (_("Nuevo _hilo…"), "win.nuevo-hilo"),
                                   (_("_Responder"), "win.responder"),
                                   (_("C_itar"), "win.citar"),
+                                  (_("_Editar mi publicación (5 minutos)…"), "win.editar"),
                                   (_("Borrar mi publicación"), "win.papelera")))
     bsky.append_section(None, sec((_("Me _gusta"), "win.me-gusta"),
                                   (_("Re_publicar"), "win.impulsar"),

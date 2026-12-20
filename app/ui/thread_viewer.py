@@ -521,7 +521,7 @@ class ThreadViewerDialog(wx.Dialog):
         mostrar_info(self, texto, _("Descripción de la multimedia"))
 
     def _on_describir_imagen(self, event=None):
-        """Ctrl+I: descarga la primera imagen del mensaje enfocado y la describe con IA,
+        """Ctrl+I: descarga todas las imágenes del mensaje enfocado y las describe con IA,
         igual que en el timeline."""
         t = self._toot_actual()
         if not t:
@@ -533,27 +533,18 @@ class ThreadViewerDialog(wx.Dialog):
             return
         if not self._confirmar_media_filtrada():
             return
-        img_url = images[0].get("url")
-        if not img_url:
+        urls = [a.get("url") for a in images if a.get("url")]
+        if not urls:
             notificar(_("No se pudo obtener la imagen de la publicación."))
             return
-        speak(_("Conectando con la IA para analizar la imagen..."), interrupt=True)
+        if len(urls) > 1:
+            speak(_("Conectando con la IA para analizar {0} imágenes...").format(len(urls)), interrupt=True)
+        else:
+            speak(_("Conectando con la IA para analizar la imagen..."), interrupt=True)
 
         def _bg_desc(ctx):
-            import os
-            import requests
-            from app.core.paths import get_data_path
-            temp_path = get_data_path("temp/ia_download.jpg")
-            temp_path.parent.mkdir(parents=True, exist_ok=True)
-            _hdrs = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
-            res_img = requests.get(img_url, timeout=20, headers=_hdrs)
-            temp_path.write_bytes(res_img.content)
-            resultado = ai_service.describir_imagen(temp_path)
-            try:
-                os.remove(temp_path)
-            except Exception:
-                pass
-            return resultado
+            from app.services.ai.imagenes_ia import analizar_imagenes
+            return analizar_imagenes(urls, "describir", "es", ctx)
 
         def _finish(desc, err):
             if err:

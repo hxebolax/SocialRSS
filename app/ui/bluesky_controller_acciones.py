@@ -484,6 +484,9 @@ class _AccionesMixin:
             it = menu.Append(wx.ID_ANY, _("Reportar publicación..."))
             f.Bind(wx.EVT_MENU, lambda e, d=db_id: self.reportar_post(d), it)
         if es_propio:
+            # Edición (Bluesky, dic. 2026): una vez y en los 5 minutos siguientes a publicar.
+            it = menu.Append(wx.ID_ANY, _("Editar publicación..."))
+            f.Bind(wx.EVT_MENU, lambda e, d=db_id: self.editar(d), it)
             it = menu.Append(wx.ID_ANY, _("Fijar esta publicación en tu perfil"))
             f.Bind(wx.EVT_MENU, lambda e, u=uri, c=cid: self.fijar_post(u, c, True), it)
             it = menu.Append(wx.ID_ANY, _("Quitar la publicación fijada de tu perfil"))
@@ -893,6 +896,10 @@ class _AccionesMixin:
         elif accion == "leave":
             if confirmar(self.f, _("¿Abandonar esta conversación?"), _("Confirmar")):
                 bluesky_service.salir_convo_async(acc, convo_id, callback=_cb)
+
+    def editar(self, db_id):
+        from .bluesky_editar import editar_post
+        editar_post(self, db_id)
 
     def borrar(self, db_id):
         if not confirmar(self.f, _("¿Borrar este post definitivamente?"), _("Confirmar")):

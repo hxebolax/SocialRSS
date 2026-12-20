@@ -620,6 +620,94 @@ class _PublicarMixin:
                                error_sound="error", pass_context=True,
                                unique_key=f"bsky:publicar:{rkey}")
 
+    # ------------------------------------------------------------------ edición
+    def leer_registro_post_crudo(self, client, uri: str):
+        """(registro JSON crudo, cid) de un post TAL COMO LO TIENE EL PDS. Se pide con
+        invoke_query para que el SDK no reserialice el registro (añadiría «$type» a objetos
+        anidados y el AppView rechazaría la edición por cambiar campos no editables)."""
+        partes = (uri or "").replace("at://", "").split("/")
+        if len(partes) != 3:
+            raise BlueskyServiceError(_("Dirección de publicación no válida."))
+        repo, coleccion, rkey = partes
+        resp = client.invoke_query(
+            "com.atproto.repo.getRecord",
+            params=models.ComAtprotoRepoGetRecord.Params(repo=repo, collection=coleccion, rkey=rkey))
+        contenido = getattr(resp, "content", None)
+        if not isinstance(contenido, dict) or not isinstance(contenido.get("value"), dict):
+            raise BlueskyServiceError(_("No se pudo leer la publicación original."))
+        return contenido["value"], contenido.get("cid") or ""
+
+    def editar_post_async(self, account_id: int, uri: str, cid_abierto: str, texto: str,
+                          alts=None, callback: Optional[Callable] = None):
+        """Versión en segundo plano de editar_post (callback(resultado, error))."""
+        def _bg(ctx):
+            return self.editar_post(account_id, uri, cid_abierto, texto, alts, ctx)
+        task_manager.start_task(_bg, callback=callback, pass_context=True,
+                                unique_key=f"bsky:editar:{uri}")
+
+    def editar_post(self, account_id: int, uri: str, cid_abierto: str, texto: str,
+                    alts=None, ctx=None):
+        """Edita un post PROPIO (texto y, opcionalmente, alt de sus imágenes) con las reglas
+        del AppView (ver bluesky_edicion). Escribe con swapRecord sobre el CID con el que se
+        abrió el editor, para no pisar un cambio hecho desde otro sitio, y después comprueba
+        con getPosts que el AppView muestra la versión nueva (el PDS acepta cualquier cosa).
+
+        Devuelve {"confirmado": bool, "cid": str} o {"sin_cambios": True}."""
+        import json as _json
+        import time as _time
+        from . import bluesky_edicion as ed
+
+        client = self.obtener_cliente(account_id)
+        registro, cid_actual = self.leer_registro_post_crudo(client, uri)
+        if cid_abierto and cid_actual and cid_actual != cid_abierto:
+            raise BlueskyServiceError(_("La publicación ha cambiado desde que abriste el "
+                                        "editor. Vuelve a abrirlo para editar la versión actual."))
+        try:
+            nuevo = ed.construir_registro_editado(registro, texto, alts)
+        except ed.EdicionNoPermitida as e:
+            raise BlueskyServiceError(str(e))
+        if not ed.hay_cambios(registro, nuevo):
+            return {"sin_cambios": True}
+        repo, coleccion, rkey = uri.replace("at://", "").split("/")
+        cuerpo = {"repo": repo, "collection": coleccion, "rkey": rkey, "record": nuevo,
+                  "swapRecord": cid_actual or cid_abierto}
+        try:
+            resp = client.invoke_procedure(
+                "com.atproto.repo.putRecord",
+                content=_json.dumps(cuerpo, ensure_ascii=False).encode("utf-8"),
+                headers={"Content-Type": "application/json"})
+        except Exception as e:
+            if "invalidswap" in str(e).replace(" ", "").lower():
+                raise BlueskyServiceError(_("La publicación ha cambiado desde que abriste el "
+                                            "editor. Vuelve a abrirlo."))
+            raise
+        contenido = getattr(resp, "content", None) or {}
+        cid_nuevo = contenido.get("cid") if isinstance(contenido, dict) else ""
+        # ¿La aceptó el AppView? Hasta 15 s, como la app oficial.
+        confirmado = False
+        post_visto = None
+        for _i in range(15):
+            if ctx is not None and getattr(ctx, "cancelled", False):
+                break
+            _time.sleep(1)
+            try:
+                posts = _g(client.get_posts([uri]), "posts", default=None) or []
+                if posts and _g(posts[0], "cid") == cid_nuevo:
+                    confirmado, post_visto = True, posts[0]
+                    break
+            except Exception as e:
+                log.debug("Comprobando la edición en el AppView: %s", e)
+        if confirmado and post_visto is not None:
+            try:
+                with db.transaccion() as _conn:
+                    self._procesar_y_guardar_post(account_id, post_visto, conn=_conn)
+                    # El SDK 0.0.75 aún no declara editedAt: si no llegó, se anota ya.
+                    _conn.execute("UPDATE bluesky_posts SET edited_at = COALESCE(NULLIF(edited_at,''), ?) "
+                                  "WHERE account_id = ? AND uri = ?", (_ahora_iso(), account_id, uri))
+            except Exception as e:
+                log.debug("No se pudo refrescar el post editado en la caché: %s", e)
+        return {"confirmado": confirmado, "cid": cid_nuevo or ""}
+
     def borrar_post_async(self, account_id: int, uri: str, callback: Optional[Callable] = None):
         """Borra un post propio (registro remoto + caché local COMPLETA: fila, índice FTS
         y asociaciones de timeline; antes la fila FTS quedaba huérfana y la búsqueda

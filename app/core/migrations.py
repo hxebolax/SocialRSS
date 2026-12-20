@@ -2898,6 +2898,25 @@ def ejecutar_migraciones():
         except Exception as e:
             log.debug(f"No se pudo fijar user_version=28: {e}")
 
+    if version < 29:
+        # ------------------------------------------------------------------
+        # BLUESKY: PUBLICACIONES EDITADAS.
+        #
+        # edited_at guarda el editedAt del AppView (Bluesky permite desde diciembre de 2026 una
+        # edición en los 5 minutos siguientes a publicar). Sirve para leer «Editado» en la lista
+        # y para no ofrecer editar un post que ya se editó. ALTER TABLE idempotente.
+        # ------------------------------------------------------------------
+        try:
+            cols = {r[1] for r in db.query("PRAGMA table_info(bluesky_posts)")}
+            if cols and "edited_at" not in cols:
+                db.execute("ALTER TABLE bluesky_posts ADD COLUMN edited_at TEXT DEFAULT ''")
+        except Exception as e:
+            log.error(f"No se pudo añadir edited_at a bluesky_posts: {e}")
+        try:
+            db.execute("PRAGMA user_version = 29")
+        except Exception as e:
+            log.debug(f"No se pudo fijar user_version=29: {e}")
+
 
 def _migrar_rss_auditoria_v10():
     """Migración RSS de la auditoría 2026-07-11. Idempotente y transaccional por bloques."""

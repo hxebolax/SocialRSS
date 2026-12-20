@@ -34,7 +34,7 @@ log = logging.getLogger(__name__)
 
 class _Mf_ia_dialogos:
     def _analizar_imagen_toot(self, modo="describir"):
-        """Descarga la primera imagen del toot enfocado y la describe o le hace OCR."""
+        """Descarga TODAS las imágenes del toot enfocado y las describe o les hace OCR."""
         idx = self.lista_items.GetFocusedItem()
         if idx < 0 or idx >= len(self.lista_items_db_ids):
             speak(_("Enfoque una publicación que contenga alguna imagen."), interrupt=True)
@@ -69,29 +69,23 @@ class _Mf_ia_dialogos:
         if (self.active_bluesky_account_id and getattr(self, "bluesky_ctrl", None)
                 and not self.bluesky_ctrl._confirmar_media_moderada(db_id)):
             return
-        img_url = images[0].get("url")
-        speak(_("Extrayendo el texto de la imagen...") if modo in ("ocr", "ocr_local")
-              else _("Conectando con la IA para analizar la imagen..."), interrupt=True)
+        # TODAS las imágenes, no solo la primera (antes las demás se quedaban sin describir).
+        urls = [a.get("url") for a in images if a.get("url")]
+        if not urls:
+            notificar(_("No se pudo obtener la imagen de la publicación."))
+            return
+        if len(urls) > 1:
+            aviso = (_("Extrayendo el texto de {0} imágenes...") if modo in ("ocr", "ocr_local")
+                     else _("Conectando con la IA para analizar {0} imágenes...")).format(len(urls))
+        else:
+            aviso = (_("Extrayendo el texto de la imagen...") if modo in ("ocr", "ocr_local")
+                     else _("Conectando con la IA para analizar la imagen..."))
+        speak(aviso, interrupt=True)
+        idioma = config.get("general", "spell_language", "es")
 
         def _bg_desc(ctx):
-            import requests
-            from app.core.paths import get_data_path
-            temp_path = get_data_path("temp/ia_download.jpg")
-            temp_path.parent.mkdir(parents=True, exist_ok=True)
-            _hdrs = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
-            res_img = requests.get(img_url, timeout=20, headers=_hdrs)
-            temp_path.write_bytes(res_img.content)
-            if modo == "ocr_local":
-                from app.services.ai import ocr_local
-                resultado = ocr_local.ocr_imagen(str(temp_path),
-                                                 config.get("general", "spell_language", "es"))
-            elif modo == "ocr":
-                resultado = ai_service.ocr_imagen(temp_path)
-            else:
-                resultado = ai_service.describir_imagen(temp_path)
-            try: os.remove(temp_path)
-            except Exception: pass
-            return resultado
+            from app.services.ai.imagenes_ia import analizar_imagenes
+            return analizar_imagenes(urls, modo, idioma, ctx)
 
         def _finish(desc, err):
             if err:

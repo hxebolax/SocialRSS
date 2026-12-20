@@ -6,7 +6,6 @@ texto de solo lectura y se anuncia. Los ajustes salen de Preferencias (IA y Trad
 
 import json
 import logging
-import os
 
 from app.core.config_manager import config
 from app.core.database import db
@@ -188,34 +187,32 @@ def analizar_imagen(v, modo: str = "describir"):
         v.avisar(_("La publicación seleccionada no tiene imágenes"))
         return
     if len(imagenes) == 1:
-        _lanzar(v, imagenes[0]["url"], modo)
+        _lanzar(v, [imagenes[0]["url"]], modo)
         return
     from .dialogos import DialogoElegir
-    nombres = [_("Imagen {i}: {d}").format(i=i, d=(a.get("description") or _("sin descripción"))[:60])
-               for i, a in enumerate(imagenes, 1)]
-    DialogoElegir(v, _("Elegir imagen"), _("_Imagen:"), nombres, lambda i: _lanzar(v, imagenes[i]["url"], modo),
-                  _("_Analizar")).present()
+    # La primera opción analiza TODAS (antes solo se podía elegir una).
+    nombres = [_("Todas las imágenes ({n})").format(n=len(imagenes))]
+    nombres += [_("Imagen {i}: {d}").format(i=i, d=(a.get("description") or _("sin descripción"))[:60])
+                for i, a in enumerate(imagenes, 1)]
+
+    def _elegida(i):
+        if i == 0:
+            _lanzar(v, [a["url"] for a in imagenes], modo)
+        else:
+            _lanzar(v, [imagenes[i - 1]["url"]], modo)
+    DialogoElegir(v, _("Elegir imagen"), _("_Imagen:"), nombres, _elegida, _("_Analizar")).present()
 
 
-def _lanzar(v, url: str, modo: str):
-    v.avisar(_("Extrayendo el texto de la imagen…") if modo == "ocr" else _("Describiendo la imagen con IA…"))
+def _lanzar(v, urls: list, modo: str):
+    if len(urls) > 1:
+        v.avisar((_("Extrayendo el texto de {n} imágenes…") if modo == "ocr"
+                  else _("Describiendo {n} imágenes con IA…")).format(n=len(urls)))
+    else:
+        v.avisar(_("Extrayendo el texto de la imagen…") if modo == "ocr" else _("Describiendo la imagen con IA…"))
 
     def _bg(ctx):
-        import requests
-        from app.core.paths import get_data_path
-        from app.services.ai.ai_service import ai_service
-        ruta = get_data_path("temp/ia_imagen.jpg")
-        ruta.parent.mkdir(parents=True, exist_ok=True)
-        r = requests.get(url, timeout=25, headers={"User-Agent": "Mozilla/5.0"})
-        r.raise_for_status()
-        ruta.write_bytes(r.content)
-        try:
-            return ai_service.ocr_imagen(str(ruta)) if modo == "ocr" else ai_service.describir_imagen(str(ruta))
-        finally:
-            try:
-                os.remove(ruta)
-            except OSError:
-                pass
+        from app.services.ai.imagenes_ia import analizar_imagenes
+        return analizar_imagenes(urls, modo, "es", ctx)
 
     def _fin(res, err):
         if err:

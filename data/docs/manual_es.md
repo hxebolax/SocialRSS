@@ -158,6 +158,11 @@ del elemento actual y el total, como en TWBlue ("Inicio, 3 de 120"); se desactiv
 - **Si tu instancia deja de responder** (está caída, o un proxy inverso devuelve una página web en
   vez de la API), se te avisa una vez indicando qué comprobar. La cuenta se sigue reintentando en
   cada sondeo, así que en cuanto el servidor vuelva funciona sola, sin tocar nada.
+- **Publicaciones de un usuario como buffer:** la ventana que muestra las publicaciones de una
+  cuenta ("Ver publicaciones del usuario" o Ctrl+Mayús+G) tiene el botón **"Guardar como
+  buffer"** (Alt+G). Cierra la ventana y añade esa cronología como buffer permanente en
+  **"Cronologías de usuarios"**, igual que "Crear cronología de usuario" del menú de una
+  publicación. Si ya tenías ese buffer, se te avisa y la ventana sigue abierta.
 - **Cronologías de usuarios y conversaciones abiertas como buffer: se actualizan solas.** Las
   cronologías que añades (Ctrl+Mayús+G o el menú de una publicación) se ponen al día al entrar en
   ellas, mientras las miras y también en segundo plano, así que ya no hace falta pulsar
@@ -383,6 +388,15 @@ nada y no gasta conexión), y en cuanto vuelvas a iniciar sesión todo retoma so
   contraria (**Desbloquear autor**, **Quitar silencio**, **Dejar de seguir**) y la cuenta aparece en
   los buffers Bloqueados, Silenciados o Siguiendo. Desbloquear funciona aunque la bloquearas desde
   otra aplicación.
+- **Editar una publicación:** Bluesky permite editar una publicación tuya **una sola vez** y
+  solo durante los **5 minutos** siguientes a publicarla (la cuenta debe tener al menos 7 días).
+  En el menú contextual de tu publicación elige **"Editar publicación..."** (en Linux, *Bluesky →
+  "Editar mi publicación (5 minutos)…"* o Ctrl+Alt+E). El diálogo muestra el tiempo que queda,
+  el texto y, si hay imágenes, un cuadro por imagen para corregir su **descripción**. Bluesky no
+  deja **añadir ni quitar enlaces, menciones o etiquetas** al editar: si falta alguno, se te dice
+  cuál antes de enviar nada. Después de guardar, la aplicación comprueba que Bluesky muestra ya la
+  versión nueva; si no lo hace en unos segundos, te avisa de que puede tardar o haberla rechazado.
+  Las publicaciones editadas (tuyas o de otros) se leen con el indicador **"Editado"**.
 - **Adjuntos:** 4 imágenes **o** un vídeo de hasta 50 MB (las imágenes se ajustan solas al
   límite). Los #hashtags, @menciones y enlaces se publican como elementos reales y clicables; los
   enlaces no se llevan la puntuación final y los dominios sueltos (bsky.app/algo) también cuentan.
@@ -1281,7 +1295,11 @@ redes se guarda la posición y te ofrece continuar la próxima vez.
 ## 17. IA, traducción y lectura en voz
 
 - **IA:** describir imágenes (**Ctrl+I**), texto alternativo (**Ctrl+Shift+I**), OCR
-  (**Ctrl+Shift+O**; también hay **OCR local de Windows sin IA**) y resúmenes. Proveedores:
+  (**Ctrl+Shift+O**; también hay **OCR local de Windows sin IA**) y resúmenes. Si la publicación
+  lleva **varias imágenes**, se analizan **todas**, una tras otra, y el resultado las presenta
+  como "Imagen 1 de 3: …", "Imagen 2 de 3: …". Si una no se puede descargar o analizar, se indica
+  en su apartado y se sigue con las demás. En Linux, al describir una publicación con varias
+  imágenes, la primera opción de la lista es "Todas las imágenes". Proveedores:
   Gemini, OpenAI, DeepSeek, xAI, OpenRouter, Groq, Mistral, Claude y Llama local; cada uno admite
   **varias claves** que rotan solas, y un botón lista sus modelos.
 - **Traducción:** **Ctrl+T** traduce el elemento (en Mastodon usa primero la traducción de tu

@@ -280,7 +280,11 @@ class _Mf_publicacion:
         from .mastodon_views import PublicacionesUsuarioDialog
         dlg = PublicacionesUsuarioDialog(self, self.active_mastodon_account_id, (acct or "").lstrip("@"))
         dlg.ShowModal()
+        guardar = dlg.guardar_como_buffer
         dlg.Destroy()
+        # Botón «Guardar como buffer»: se crea ya sin el modal delante.
+        if guardar:
+            wx.CallAfter(self._anadir_cronologia_usuario, (acct or "").lstrip("@"), guardar)
 
     def _autor_de_toot(self, db_id):
         """Devuelve el acct del autor de un toot (resolviendo el del impulsado si es boost)."""

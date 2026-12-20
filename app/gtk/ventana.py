@@ -2019,6 +2019,8 @@ class VentanaPrincipal(_ATMixin, _MastodonExtraMixin, _BotoneraMixin, _OrdenMixi
             return self.x_editar()
         if self._mx_ctx():
             return self.mx_editar()
+        if self._bsky_ctx():
+            return self.bsky_editar()
         obj = self._contexto_mastodon()
         if not obj:
             return

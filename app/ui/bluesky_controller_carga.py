@@ -84,12 +84,15 @@ class _CargaMixin:
     # en el feed del autor, en hilos y en búsquedas, donde nadie lo había reposteado.
     _SQL_COL_REASON = "COALESCE(t.reason_json,'')"
     # Datos de MODERACIÓN (van DETRÁS del motivo del repost): mod_json, autor y URI.
-    _SQL_COLS_MOD = "COALESCE(p.mod_json,''), COALESCE(p.author_did,''), COALESCE(p.uri,'')"
+    _SQL_COLS_MOD = ("COALESCE(p.mod_json,''), COALESCE(p.author_did,''), COALESCE(p.uri,''), "
+                     "COALESCE(p.edited_at,'')")
 
     @staticmethod
-    def _indicadores_post(liked_uri, reposted_uri, bookmarked, reply_parent_uri, quote_uri):
+    def _indicadores_post(liked_uri, reposted_uri, bookmarked, reply_parent_uri, quote_uri,
+                          editado=False):
         """Indicadores accesibles del estado del post (paridad con Mastodon)."""
         ind = []
+        if editado: ind.append(_("Editado"))
         if liked_uri: ind.append(_("Me gusta"))
         if reposted_uri: ind.append(_("Reposteado"))
         if bookmarked: ind.append(_("Guardado"))
@@ -210,7 +213,8 @@ class _CargaMixin:
             "content": cuerpo,
             "reply_to": base["reply_to"],
             "date": formatear_tiempo_relativo(fecha) if fecha else "",
-            "indicators": self._indicadores_post(liked_uri, reposted_uri, bookmarked, reply_parent_uri, quote_uri),
+            "indicators": self._indicadores_post(liked_uri, reposted_uri, bookmarked, reply_parent_uri, quote_uri,
+                                                 editado=bool(r[25] if len(r) > 25 else "")),
             "media": media_desc,
             "cw": ", ".join(etiquetas_visibles(lista_etiquetas)),
             "counts": _("{0} me gusta, {1} reposts, {2} respuestas, {3} citas").format(
