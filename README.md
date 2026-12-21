@@ -335,6 +335,48 @@ bibliotecas de Python que las distribuciones no traen, así que necesita conexi�
 `sudo /opt/socialrss/preparar.sh` termina la instalación. Valen para cualquier Python 3.12 o posterior.
 Se actualizan instalando el paquete nuevo y se generan con `tools/paquetes_linux.py` al compilar.
 
+#### NixOS y Nix: flake y paquete
+
+El repositorio trae un `flake.nix` (y su equivalente sin flakes en [`packaging/nix`](packaging/nix)). El
+entorno de Python sale de `packaging/nix/uv.lock`, con las mismas versiones que `requirements-linux.txt`;
+GTK 4, GStreamer y PyGObject vienen de nixpkgs.
+
+```bash
+# Probarla sin instalar nada
+nix run github:hxebolax/SocialRSS
+
+# Instalarla en tu perfil
+nix profile install github:hxebolax/SocialRSS
+
+# Sin flakes, desde una copia del repositorio
+nix-build packaging/nix
+nix-env -if packaging/nix
+```
+
+En NixOS, con el módulo (solo añade el paquete: no toca Orca, AT-SPI ni speech-dispatcher, se usan los
+que ya tengas):
+
+```nix
+# flake.nix de tu sistema
+inputs.socialrss.url = "github:hxebolax/SocialRSS";
+# ...
+modules = [ socialrss.nixosModules.default ];
+
+# configuration.nix
+programs.socialrss.enable = true;
+```
+
+Sin flakes: `imports = [ /ruta/a/SocialRSS/packaging/nix/module.nix ];`. Con `programs.socialrss.package`
+se puede cambiar el paquete (por ejemplo, el de un fork). También hay un overlay (`overlays.default`,
+que añade `pkgs.socialrss`).
+
+Tus datos van a `~/.local/share/socialrss` y la aplicación no se actualiza sola: se actualiza con
+`nix flake update` o con la versión nueva del repositorio. `nix develop` (o
+`nix-shell packaging/nix/shell.nix`) da un entorno para ejecutar desde el código con `python main.py`.
+El cifrado de Matrix (`python-olm`, que nixpkgs marca como inseguro) está desactivado; se activa con
+`socialrss.override { withOlm = true; }` permitiéndolo en `permittedInsecurePackages`.
+Si cambias `requirements-linux.txt`, ejecuta `packaging/nix/generar-lock.sh` para regenerar `uv.lock`.
+
 #### Arch Linux: paquete de pacman
 
 En Arch (y derivadas con Python 3.14) se puede instalar como paquete del sistema. Cada release trae
