@@ -4,6 +4,7 @@ Controles de interfaz gráfica optimizados para accesibilidad y lectores de pant
 Implementa listas con anuncios de voz directos, sliders parlantes y controles con ayuda contextual.
 """
 
+import sys
 import wx
 import logging
 from app.core.speech import speak
@@ -839,8 +840,9 @@ class AccessibleTextCtrl(wx.TextCtrl):
         super().__init__(parent, id, value, pos, size, style, name=name)
         self.ayuda_texto = ayuda_texto
         
-        # Enlazar atajo de ayuda local Ctrl+H
+        # Enlazar atajo de ayuda local Ctrl+H y soporte de Ctrl+Retroceso en EDIT clásico
         self.Bind(wx.EVT_KEY_DOWN, self._on_key_down)
+        self.Bind(wx.EVT_CHAR, self._on_char)
 
     def _on_key_down(self, event):
         key = event.GetKeyCode()
@@ -851,12 +853,58 @@ class AccessibleTextCtrl(wx.TextCtrl):
             describir_control_enfocado(self)
         elif (key in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) and mod == wx.MOD_SHIFT
               and self.HasFlag(wx.TE_MULTILINE)):
-            # En campos multilínea con TE_RICH2, Shift+Enter inserta un salto "blando" (tabulador
-            # vertical) que el lector de pantalla lee como un carácter raro. Forzamos un salto de
-            # línea normal, igual que Enter, para que sea limpio y legible.
+            # Forzar un salto de línea normal (en RichEdit Shift+Enter inserta tabulador vertical;
+            # en EDIT clásico mantenemos el mismo comportamiento explícito y predecible).
             self.WriteText("\n")
+        elif (key == wx.WXK_BACK and mod == wx.MOD_CONTROL
+              and self.IsEditable() and not self.HasFlag(wx.TE_RICH2)):
+            # El control nativo EDIT de Windows (sin TE_RICH2) no borra la palabra anterior con
+            # Ctrl+Retroceso (inserta el carácter de control ASCII DEL 0x7F). Lo implementamos aquí.
+            self._borrar_palabra_anterior()
         else:
             event.Skip()
+
+    def _on_char(self, event):
+        # Descartar el carácter ASCII DEL (0x7F / 127) que Windows genera en WM_CHAR para
+        # Ctrl+Retroceso en el control EDIT estándar (sin TE_RICH2).
+        if (event.GetKeyCode() == 127 or event.GetUnicodeKey() == 127) and not self.HasFlag(wx.TE_RICH2):
+            return
+        event.Skip()
+
+    def _borrar_palabra_anterior(self):
+        """Borra la selección activa o la palabra/separador inmediatamente anterior al cursor."""
+        ini, fin = self.GetSelection()
+        if ini != fin:
+            self.Remove(ini, fin)
+            return
+        if ini <= 0:
+            return
+        prev = self.GetRange(0, ini)
+        if not prev:
+            return
+        i = len(prev)
+        if prev[i - 1] == "\n":
+            i -= 1
+        else:
+            while i > 0 and prev[i - 1] in (" ", "\t"):
+                i -= 1
+            if i > 0 and prev[i - 1] != "\n":
+                if prev[i - 1].isalnum() or prev[i - 1] == "_":
+                    while i > 0 and (prev[i - 1].isalnum() or prev[i - 1] == "_"):
+                        i -= 1
+                else:
+                    while (i > 0 and prev[i - 1] not in (" ", "\t", "\n")
+                           and not (prev[i - 1].isalnum() or prev[i - 1] == "_")):
+                        i -= 1
+        borrado = prev[i:]
+        if not borrado:
+            return
+        if sys.platform == "win32" and not self.HasFlag(wx.TE_RICH2):
+            delta = sum(2 if (c == "\n" or ord(c) > 0xFFFF) else 1 for c in borrado)
+        else:
+            delta = len(borrado)
+        start = max(0, ini - delta)
+        self.Remove(start, ini)
 
 
 class CustomTextEntryDialog(wx.Dialog):

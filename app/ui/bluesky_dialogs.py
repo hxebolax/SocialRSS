@@ -10,8 +10,9 @@ from app.core.at_lectura import texto_contexto_respuesta
 from app.core.config_manager import config
 from app.core.database import db
 from app.core.speech import speak, notificar
-from app.ui.accessible_controls import mostrar_info, confirmar, habilitar_escape_cierre
+from app.ui.accessible_controls import AccessibleTextCtrl, mostrar_info, confirmar, habilitar_escape_cierre
 from app.ui.mastodon_compose_helpers import contar_grafemas
+from app.ui.shortcut_manager import coincide as _atajo_coincide
 
 from app.services.bluesky import bluesky_service
 
@@ -148,8 +149,15 @@ class BlueskyComposeDialog(wx.Dialog):
             s.Add(self.txt_respondiendo, 0, wx.EXPAND | wx.ALL, 5)
 
         s.Add(wx.StaticText(panel, label=_("Texto del post:")), 0, wx.ALL, 5)
-        self.txt = wx.TextCtrl(panel, value=texto_inicial,
-                               style=wx.TE_MULTILINE | wx.TE_RICH2, size=(480, 140))
+        self.txt = AccessibleTextCtrl(
+            panel,
+            value=texto_inicial,
+            style=wx.TE_MULTILINE,
+            size=(480, 140),
+            name=_("Texto del post"),
+            ayuda_texto=_("Texto principal de su publicación."),
+        )
+        self.txt.SetMaxLength(0)
         from .traductor_redaccion import instalar_traductor_redaccion
         instalar_traductor_redaccion(self.txt)
         from .snippets import instalar_snippets
@@ -158,7 +166,7 @@ class BlueskyComposeDialog(wx.Dialog):
 
         self.lbl_contador = wx.StaticText(panel, label="")
         s.Add(self.lbl_contador, 0, wx.ALL, 5)
-        self.txt.Bind(wx.EVT_TEXT, self._actualizar_contador)
+        self.txt.Bind(wx.EVT_TEXT, self._on_text_change)
         # Ctrl+Mayús+Espacio: consultar/anunciar los caracteres restantes (útil si el contador en vivo
         # está desactivado en Preferencias → Accesibilidad).
         self.txt.Bind(wx.EVT_KEY_DOWN, self._on_txt_key_contador)
@@ -228,6 +236,15 @@ class BlueskyComposeDialog(wx.Dialog):
         habilitar_escape_cierre(self, wx.ID_CANCEL)
         # Título base para mostrar los caracteres restantes en la barra de título.
         self._titulo_base = self.GetTitle()
+        self._ultimo_lbl_contador = None
+        self._ultimo_titulo_contador = self._titulo_base
+        self._pendiente_restantes_titulo = None
+        # Temporizadores reutilizables (sin crear/destruir timers en cada pulsación).
+        self._contador_timer = wx.Timer(self)
+        self._titulo_timer = wx.Timer(self)
+        self.Bind(wx.EVT_TIMER, self._on_contador_timer, self._contador_timer)
+        self.Bind(wx.EVT_TIMER, self._on_titulo_timer, self._titulo_timer)
+        self.Bind(wx.EVT_WINDOW_DESTROY, self._on_destroy_timers)
         self._actualizar_contador()
         # Cursor al final del texto inicial y foco en el cuadro de escritura.
         self.txt.SetInsertionPointEnd()
@@ -260,41 +277,84 @@ class BlueskyComposeDialog(wx.Dialog):
         except Exception as e:
             log.debug(f"No se pudo pedir el contexto de la respuesta: {e}")
 
+    def _on_destroy_timers(self, event):
+        if event.GetEventObject() is self:
+            for attr in ("_contador_timer", "_titulo_timer"):
+                t = getattr(self, attr, None)
+                if t is not None:
+                    try:
+                        t.Stop()
+                    except Exception:
+                        pass
+        event.Skip()
+
+    def _on_contador_timer(self, event):
+        self._recontar_caracteres()
+
+    def _on_titulo_timer(self, event):
+        if not self:
+            return
+        restantes = getattr(self, "_pendiente_restantes_titulo", None)
+        if restantes is None:
+            return
+        nuevo = _("{0} ({1} caracteres restantes)").format(self._titulo_base, restantes)
+        if nuevo != getattr(self, "_ultimo_titulo_contador", None):
+            self._ultimo_titulo_contador = nuevo
+            self.SetTitle(nuevo)
+
     def _on_txt_key_contador(self, event):
         """Consultar caracteres restantes (tecla del catálogo "consultar_caracteres", por defecto
         Ctrl+Mayús+Espacio); modo a petición."""
-        from .shortcut_manager import coincide as _atajo_coincide
         if _atajo_coincide("consultar_caracteres", event):
-            n = contar_grafemas(self.txt.GetValue())
-            self.lbl_contador.SetLabel(_("{0} de {1} caracteres").format(n, self.LIMITE))
-            speak(_("{0} caracteres restantes.").format(self.LIMITE - n), interrupt=True)
+            self._recontar_caracteres(anunciar=True)
             return
         event.Skip()
 
-    def _actualizar_contador(self, event=None):
+    def _on_text_change(self, event):
+        event.Skip()
         # Si el contador EN VIVO está desactivado (Preferencias → Accesibilidad), al escribir no se
-        # recalcula nada (evita tirones); se consulta con Ctrl+Mayús+Espacio. Las llamadas
-        # programáticas (event=None) sí actualizan.
-        if event is not None and not config.get("accessibility", "contador_en_vivo", True):
+        # recalcula nada (evita tirones); se consulta con Ctrl+Mayús+Espacio.
+        if not config.get("accessibility", "contador_en_vivo", True):
+            return
+        # No mutar el título de la ventana mientras el usuario sigue escribiendo.
+        t_tit = getattr(self, "_titulo_timer", None)
+        if t_tit is not None and t_tit.IsRunning():
+            t_tit.Stop()
+        t = getattr(self, "_contador_timer", None)
+        if t is not None:
+            t.StartOnce(180)
+        else:
+            self._recontar_caracteres()
+
+    def _actualizar_contador(self, event=None):
+        if event is not None:
+            self._on_text_change(event)
+            return
+        self._recontar_caracteres()
+
+    def _recontar_caracteres(self, anunciar=False):
+        if not self:
             return
         # Bluesky cuenta por GRAFEMAS (igual que en atproto: el límite de 300 es de grapheme
         # clusters), no por caracteres sueltos; así un emoji compuesto cuenta 1.
         n = contar_grafemas(self.txt.GetValue())
-        self.lbl_contador.SetLabel(_("{0} de {1} caracteres").format(n, self.LIMITE))
+        etiqueta = _("{0} de {1} caracteres").format(n, self.LIMITE)
+        if etiqueta != getattr(self, "_ultimo_lbl_contador", None):
+            self._ultimo_lbl_contador = etiqueta
+            self.lbl_contador.SetLabel(etiqueta)
         restantes = self.LIMITE - n
-        # El TÍTULO solo lleva el contador con el modo EN VIVO activado (y con retardo, para no saturar
-        # a NVDA/JAWS). En modo «a petición» el título NO lo muestra nunca: se anuncia por voz con la
-        # combinación (Ctrl+Mayús+Espacio).
-        if not config.get("accessibility", "contador_en_vivo", True):
-            return
-        try:
-            t = getattr(self, "_titulo_timer", None)
-            if t is not None and t.IsRunning():
-                t.Stop()
-        except Exception:
-            pass
-        self._titulo_timer = wx.CallLater(
-            500, lambda: self.SetTitle(_("{0} ({1} caracteres restantes)").format(self._titulo_base, restantes)))
+        # El TÍTULO solo lleva el contador con el modo EN VIVO activado (y tras una pausa de
+        # escritura, para no saturar a NVDA/JAWS). En modo «a petición» el título NO lo muestra
+        # nunca: se anuncia por voz con la combinación (Ctrl+Mayús+Espacio).
+        if config.get("accessibility", "contador_en_vivo", True):
+            self._pendiente_restantes_titulo = restantes
+            nuevo = _("{0} ({1} caracteres restantes)").format(self._titulo_base, restantes)
+            if nuevo != getattr(self, "_ultimo_titulo_contador", None):
+                t = getattr(self, "_titulo_timer", None)
+                if t is not None:
+                    t.StartOnce(800)
+        if anunciar:
+            speak(_("{0} caracteres restantes.").format(restantes), interrupt=True)
 
     def _on_guardar_borrador(self, event):
         texto = self.txt.GetValue().strip()

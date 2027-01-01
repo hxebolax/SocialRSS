@@ -122,14 +122,23 @@ class BlueskyJetstream:
         except Exception:
             return 0
 
-    def _guardar_cursor(self):
+    def _guardar_cursor(self, inmediato: bool = False):
         if not self.clave_cursor or not self._cursor_us:
             return
         try:
             from app.core.config_manager import config
             cursores = dict(config.get("bluesky", "jetstream_cursor", {}) or {})
-            cursores[self.clave_cursor] = int(self._cursor_us)
-            config.set("bluesky", "jetstream_cursor", cursores)
+            valor = int(self._cursor_us)
+            if cursores.get(self.clave_cursor) == valor:
+                self._cursor_guardado = time.time()
+                return
+            cursores[self.clave_cursor] = valor
+            if not inmediato and hasattr(config, "set_diferido"):
+                # Guardado diferido: evita serializar y hacer fsync de settings.json cada 15 s
+                # bajo el lock global de configuración mientras la app está en uso.
+                config.set_diferido("bluesky", "jetstream_cursor", cursores, retraso=30.0)
+            else:
+                config.set("bluesky", "jetstream_cursor", cursores)
             self._cursor_guardado = time.time()
         except Exception as e:
             log.debug(f"No se pudo guardar el cursor de Jetstream: {e}")
@@ -166,7 +175,7 @@ class BlueskyJetstream:
                 t.join(timeout=5)
             except Exception:
                 pass
-        self._guardar_cursor()
+        self._guardar_cursor(inmediato=True)
         log.info("Jetstream de Bluesky detenido.")
 
     # --------------- conexión ---------------

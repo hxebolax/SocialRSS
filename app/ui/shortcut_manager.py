@@ -133,11 +133,16 @@ class ShortcutManager:
     def __init__(self):
         self._shortcuts: Dict[str, str] = {}
         self._cache_media: Optional[Dict[Tuple[int, int], str]] = None
+        self._cache_eventos: Dict[str, Tuple[str, Optional[Tuple[int, int]]]] = {}
         self.load()
+
+    def _invalidar_caches(self):
+        self._cache_media = None
+        self._cache_eventos.clear()
 
     def load(self):
         """Carga los atajos de la configuración sobre los valores por defecto."""
-        self._cache_media = None
+        self._invalidar_caches()
         custom = config.get("shortcuts", "mappings", {})
         self._shortcuts = dict(DEFAULT_SHORTCUTS)
         if isinstance(custom, dict):
@@ -148,7 +153,7 @@ class ShortcutManager:
 
     def save(self):
         """Guarda SOLO las personalizaciones que difieren del valor por defecto."""
-        self._cache_media = None       # las teclas pueden haber cambiado
+        self._invalidar_caches()       # las teclas pueden haber cambiado
         custom = {k: v for k, v in self._shortcuts.items()
                   if DEFAULT_SHORTCUTS.get(k) != v}
         config.set("shortcuts", "mappings", custom)
@@ -267,21 +272,25 @@ class ShortcutManager:
             log.warning(f"Conflicto de teclado: '{key_combo}' ya está asignado")
             return False
         self._shortcuts[action] = key_combo
+        self._invalidar_caches()
         self.save()
         return True
 
     def restaurar(self, action: str):
         """Devuelve una acción a su tecla por defecto."""
         self._shortcuts[action] = DEFAULT_SHORTCUTS.get(action, "")
+        self._invalidar_caches()
         self.save()
 
     def restaurar_seccion(self, seccion: str):
         for acc in self.acciones_de(seccion):
             self._shortcuts[acc] = DEFAULT_SHORTCUTS.get(acc, "")
+        self._invalidar_caches()
         self.save()
 
     def restaurar_todo(self):
         self._shortcuts = dict(DEFAULT_SHORTCUTS)
+        self._invalidar_caches()
         self.save()
 
     # --- Generación de aceleradores wx ---
@@ -324,13 +333,20 @@ class ShortcutManager:
             return None
         return (flags, key_code, menu_id)
 
-    def evento_coincide(self, action: str, event) -> bool:
-        """True si el evento de teclado coincide con la tecla configurada para 'action'. Para atajos
-        que NO van por la tabla de aceleradores sino por un EVT_CHAR_HOOK (p. ej. en los campos de
-        redacción), de modo que respeten la tecla que el usuario haya puesto en el editor."""
-        tpl = self.combo_to_wx(self.obtener_atajo(action), 0)
+    def par_evento(self, action: str) -> Optional[Tuple[int, int]]:
+        """Devuelve (modificadores_wx, keycode) cacheado para 'action', o None si no tiene tecla.
+
+        Se consulta en cada pulsación (EVT_CHAR_HOOK, EVT_KEY_DOWN y EventFilter), así que se
+        cachea por combinación actual y solo se recalcula si cambia la cadena de atajo o se
+        invalidan las cachés (load/save/establecer/restaurar)."""
+        combo = self.obtener_atajo(action)
+        entrada = self._cache_eventos.get(action)
+        if entrada is not None and entrada[0] == combo:
+            return entrada[1]
+        tpl = self.combo_to_wx(combo, 0)
         if not tpl:
-            return False
+            self._cache_eventos[action] = (combo, None)
+            return None
         flags, keycode, _mid = tpl
         mods = 0
         if flags & wx.ACCEL_CTRL:
@@ -339,8 +355,19 @@ class ShortcutManager:
             mods |= wx.MOD_SHIFT
         if flags & wx.ACCEL_ALT:
             mods |= wx.MOD_ALT
+        par = (mods, keycode)
+        self._cache_eventos[action] = (combo, par)
+        return par
+
+    def evento_coincide(self, action: str, event) -> bool:
+        """True si el evento de teclado coincide con la tecla configurada para 'action'. Para atajos
+        que NO van por la tabla de aceleradores sino por un EVT_CHAR_HOOK (p. ej. en los campos de
+        redacción), de modo que respeten la tecla que el usuario haya puesto en el editor."""
+        par = self.par_evento(action)
+        if par is None:
+            return False
         try:
-            return event.GetModifiers() == mods and event.GetKeyCode() == keycode
+            return (event.GetModifiers(), event.GetKeyCode()) == par
         except Exception:
             return False
 
@@ -365,15 +392,4 @@ def coincide(action: str, event) -> bool:
     """True si un evento de teclado (wx EVT_KEY_DOWN/CHAR_HOOK) coincide con la combinación ACTUAL
     configurada para 'action'. Pensado para atajos locales de diálogos (p. ej. el compositor), que
     así respetan en vivo lo que el usuario personalice en el editor de teclas."""
-    tpl = ShortcutManager.combo_to_wx(shortcut_manager.obtener_atajo(action), 0)
-    if not tpl:
-        return False
-    flags, keycode, _mid = tpl
-    mods = 0
-    if flags & wx.ACCEL_CTRL:
-        mods |= wx.MOD_CONTROL
-    if flags & wx.ACCEL_SHIFT:
-        mods |= wx.MOD_SHIFT
-    if flags & wx.ACCEL_ALT:
-        mods |= wx.MOD_ALT
-    return event.GetModifiers() == mods and event.GetKeyCode() == keycode
+    return shortcut_manager.evento_coincide(action, event)

@@ -12,6 +12,7 @@ from app.core.task_manager import task_manager
 from app.services.mastodon.mastodon_service import mastodon_service
 from app.services.mastodon.mastodon_composer import MastodonComposer
 from .accessible_controls import CustomTextEntryDialog, mostrar_info
+from .shortcut_manager import coincide as _atajo_coincide
 from .mastodon_compose_helpers import (
     MASTODON_MAX_CHARS,
     longitud_contable_mastodon, EmojiPickerDialog, _ofrecer_borrador_seguridad)
@@ -37,7 +38,6 @@ class _ComposeAccionesMixin:
         """Ctrl+Espacio: autocompletar @mención. Ctrl+Mayús+E: insertar emoji personalizado.
         Ctrl+Mayús+Espacio: consultar/anunciar los caracteres restantes (útil con el contador en vivo
         desactivado)."""
-        from .shortcut_manager import coincide as _atajo_coincide
         mod = event.GetModifiers()
         key = event.GetKeyCode()
         if mod == wx.ACCEL_CTRL and key == wx.WXK_SPACE:
@@ -173,21 +173,50 @@ class _ComposeAccionesMixin:
             raise ValueError(_("La fecha de programación debe ser al menos 5 minutos en el futuro."))
         return dt
 
+    def _on_destroy_timers(self, event):
+        """Detiene los temporizadores propios al destruir el diálogo para evitar callbacks tardíos."""
+        if event.GetEventObject() is self:
+            for attr in ("_contador_timer", "_titulo_timer"):
+                t = getattr(self, attr, None)
+                if t is not None:
+                    try:
+                        t.Stop()
+                    except Exception:
+                        pass
+        event.Skip()
+
+    def _on_contador_timer(self, event):
+        self._recontar_caracteres()
+
+    def _on_titulo_timer(self, event):
+        if not self:
+            return
+        restantes = getattr(self, "_pendiente_restantes_titulo", None)
+        if restantes is None:
+            return
+        nuevo = _("{0} ({1} caracteres restantes)").format(self._titulo_base, restantes)
+        if nuevo != getattr(self, "_ultimo_titulo_contador", None):
+            self._ultimo_titulo_contador = nuevo
+            self.SetTitle(nuevo)
+
     def _on_text_change(self, event):
+        event.Skip()
         # Si el usuario desactiva el contador EN VIVO (Preferencias → Accesibilidad), al escribir NO
         # se recalcula ni se toca la etiqueta/título: así no hay NINGÚN trabajo por pulsación ni
         # eventos de accesibilidad que puedan provocar tirones. Puede consultarlo con Ctrl+Mayús+Espacio.
         if not config.get("accessibility", "contador_en_vivo", True):
             return
-        # DEBOUNCE: recalcular el contador en CADA tecla era caro y ralentizaba la escritura. Se
-        # recalcula tras una breve pausa al dejar de teclear.
-        try:
-            t = getattr(self, "_contador_timer", None)
-            if t is not None and t.IsRunning():
-                t.Stop()
-        except Exception:
-            pass
-        self._contador_timer = wx.CallLater(160, self._recontar_caracteres)
+        # Mientras el usuario escribe activamente no mutamos el título de la ventana (dispara
+        # eventos UIA/MSAA en NVDA/JAWS). Se actualizará solo tras una pausa real.
+        t_tit = getattr(self, "_titulo_timer", None)
+        if t_tit is not None and t_tit.IsRunning():
+            t_tit.Stop()
+        # DEBOUNCE con un único wx.Timer reutilizable (sin crear/destruir timers por tecla).
+        t = getattr(self, "_contador_timer", None)
+        if t is not None:
+            t.StartOnce(180)
+        else:
+            self._recontar_caracteres()
 
     def _recontar_caracteres(self, anunciar=False):
         """Calcula y muestra los caracteres restantes (cuenta como Mastodon: URLs = 23, menciones =
@@ -200,7 +229,10 @@ class _ComposeAccionesMixin:
         chars = longitud_contable_mastodon(self.txt_cuerpo.GetValue(), cw)
         limite = getattr(self, "_max_chars", MASTODON_MAX_CHARS) or MASTODON_MAX_CHARS
         restantes = limite - chars
-        self.lbl_contador.SetLabel(str(restantes))
+        etiqueta = str(restantes)
+        if etiqueta != getattr(self, "_ultimo_lbl_contador", None):
+            self._ultimo_lbl_contador = etiqueta
+            self.lbl_contador.SetLabel(etiqueta)
 
         # Los caracteres restantes también van en la BARRA DE TÍTULO, pero SOLO con el contador EN
         # VIVO activado (y con retardo, para no saturar a NVDA/JAWS al escribir). Si está en modo «a
@@ -208,25 +240,27 @@ class _ComposeAccionesMixin:
         if config.get("accessibility", "contador_en_vivo", True):
             self._programar_titulo_contador(restantes)
 
-        if restantes < 0:
-            self.lbl_contador.SetForegroundColour(wx.Colour(255, 0, 0))
-        else:
-            self.lbl_contador.SetForegroundColour(wx.NullColour)
+        excedido = restantes < 0
+        if excedido != getattr(self, "_ultimo_excedido", None):
+            self._ultimo_excedido = excedido
+            if excedido:
+                self.lbl_contador.SetForegroundColour(wx.Colour(255, 0, 0))
+            else:
+                self.lbl_contador.SetForegroundColour(wx.NullColour)
 
         if anunciar:
             speak(_("{0} caracteres restantes.").format(restantes), interrupt=True)
 
     def _programar_titulo_contador(self, restantes):
-        """Actualiza el contador de la barra de título con un retardo (debounce) para no machacar
-        a NVDA/JAWS con un cambio de título en cada tecla, que ralentizaba la escritura."""
-        try:
-            t = getattr(self, "_titulo_timer", None)
-            if t is not None and t.IsRunning():
-                t.Stop()
-        except Exception:
-            pass
-        self._titulo_timer = wx.CallLater(
-            500, lambda: self.SetTitle(_("{0} ({1} caracteres restantes)").format(self._titulo_base, restantes)))
+        """Actualiza el contador de la barra de título con un retardo (debounce) usando un
+        temporizador reutilizable, solo si el título ha cambiado y tras una pausa de escritura."""
+        self._pendiente_restantes_titulo = restantes
+        nuevo = _("{0} ({1} caracteres restantes)").format(self._titulo_base, restantes)
+        if nuevo == getattr(self, "_ultimo_titulo_contador", None):
+            return
+        t = getattr(self, "_titulo_timer", None)
+        if t is not None:
+            t.StartOnce(800)
 
     # Posiciones con nombre del PUNTO FOCAL (auditoría N5). Coordenadas de la API de
     # Mastodon: x e y en [-1, 1], con y positiva hacia ARRIBA (el centro es 0,0).

@@ -437,10 +437,14 @@ class _Mf_arranque_streaming:
                 from app.core.event_bus import event_bus
                 event_bus.emit("sound_trigger", "bluesky_new_notification")
             # Repintar la lista de conversaciones si es lo que estás viendo (sin mover el foco).
+            # Con un modal abierto (p. ej. el compositor) se difiere para no bloquear la escritura.
             try:
                 if (res.get("convos") and self.active_bluesky_account_id == a
                         and getattr(self, "_modo_lista", "") == "bluesky_convos"):
-                    self.bluesky_ctrl._cargar_convos()
+                    if self._modal_delante():
+                        self._diferir_por_modal()
+                    else:
+                        self.bluesky_ctrl._cargar_convos()
             except Exception as e:
                 log.debug(f"No se pudo repintar los directos tras el getLog: {e}")
 

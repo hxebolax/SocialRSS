@@ -82,8 +82,8 @@ class _Mf_diferido_modal:
         self._ponerse_al_dia_tras_modal()
 
     def _ponerse_al_dia_tras_modal(self):
-        """Repinta UNA vez el buffer activo de Mastodon con lo que llegó mientras había un modal.
-        No hace nada si no hay nada pendiente o si sigue habiendo un modal delante."""
+        """Repinta UNA vez el buffer activo (Mastodon o Bluesky) con lo que llegó mientras había
+        un modal. No hace nada si no hay nada pendiente o si sigue habiendo un modal delante."""
         if not getattr(self, "_pendiente_tras_modal", False) or self._modal_delante():
             return
         self._pendiente_tras_modal = False
@@ -91,12 +91,26 @@ class _Mf_diferido_modal:
         self._borrado_tras_modal = False
         if getattr(self, "_cargando_buffers", False) or getattr(self, "_bandeja_activa", False):
             return  # el cierre de la carga repinta solo; la bandeja tiene su propio sondeo
-        if not getattr(self, "active_mastodon_account_id", None):
+        if getattr(self, "active_mastodon_account_id", None):
+            try:
+                if borrado:
+                    self._cargar_listado_toots(cache_only=True)
+                else:
+                    self._insertar_items_incremental(self._filas_mastodon_actual())
+            except Exception as e:
+                log.debug(f"Puesta al día de la lista tras cerrar un diálogo modal: {e}")
             return
-        try:
-            if borrado:
-                self._cargar_listado_toots(cache_only=True)
-            else:
-                self._insertar_items_incremental(self._filas_mastodon_actual())
-        except Exception as e:
-            log.debug(f"Puesta al día de la lista tras cerrar un diálogo modal: {e}")
+        if getattr(self, "active_bluesky_account_id", None):
+            ctrl = getattr(self, "bluesky_ctrl", None)
+            if ctrl is None:
+                return
+            try:
+                tipo = getattr(self, "active_timeline_type", "")
+                if tipo == "notifications":
+                    self._insertar_items_incremental(ctrl._filas_notifs_actual())
+                elif tipo == "convos":
+                    self._actualizar_lista_chats(ctrl._filas_convos_actual())
+                elif ctrl._es_buffer_posts(tipo):
+                    self._insertar_items_incremental(ctrl._filas_posts_actual(tipo))
+            except Exception as e:
+                log.debug(f"Puesta al día de Bluesky tras cerrar un diálogo modal: {e}")

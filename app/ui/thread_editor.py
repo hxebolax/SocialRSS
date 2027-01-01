@@ -86,10 +86,11 @@ class ThreadEditorDialog(wx.Dialog):
         
         self.txt_largo = AccessibleTextCtrl(
             self.tab_cuerpo,
-            style=wx.TE_MULTILINE | wx.TE_RICH2,
+            style=wx.TE_MULTILINE,
             name=_("Texto completo del hilo"),
             ayuda_texto=_("Introduzca el texto completo de su hilo. Presione el botón 'Dividir texto' para procesarlo.")
         )
+        self.txt_largo.SetMaxLength(0)
         # Redactar traduciendo (Ctrl+Mayús+T) e insertar fragmentos (Ctrl+Mayús+J), como en el resto
         # de campos de escritura.
         from .traductor_redaccion import instalar_traductor_redaccion

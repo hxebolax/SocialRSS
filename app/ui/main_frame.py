@@ -60,7 +60,6 @@ class _FiltroTeclasReproductor(wx.EventFilter):
             # no por rango de teclas, para respetar lo que el usuario haya configurado.
             accion_media = None
             try:
-                from .shortcut_manager import shortcut_manager
                 accion_media = shortcut_manager.accion_reproductor_de_evento(event)
             except Exception as e:
                 log.debug(f"No se pudo resolver la tecla de reproductor: {e}")
@@ -111,22 +110,9 @@ class _FiltroTeclasReproductor(wx.EventFilter):
     @staticmethod
     def _es_tecla_ayuda_contextual(event):
         """True si la tecla pulsada es la de la acción 'ayuda_contexto' del catálogo
-        (Ctrl+H por defecto). Se compara contra el catálogo para respetar una posible
-        personalización, igual que hace _combo_coincide en la ventana principal."""
+        (Ctrl+H por defecto). Usa la caché de shortcut_manager para no parsear en cada tecla."""
         try:
-            from .shortcut_manager import shortcut_manager
-            tpl = shortcut_manager.combo_to_wx(shortcut_manager.obtener_atajo("ayuda_contexto"), 0)
-            if not tpl:
-                return False
-            flags, keycode, _mid = tpl
-            mods = 0
-            if flags & wx.ACCEL_CTRL:
-                mods |= wx.MOD_CONTROL
-            if flags & wx.ACCEL_SHIFT:
-                mods |= wx.MOD_SHIFT
-            if flags & wx.ACCEL_ALT:
-                mods |= wx.MOD_ALT
-            return event.GetModifiers() == mods and event.GetKeyCode() == keycode
+            return shortcut_manager.evento_coincide("ayuda_contexto", event)
         except Exception:
             return False
 

@@ -38,9 +38,9 @@ def instalar_snippets(text_ctrl):
     if text_ctrl is None or getattr(text_ctrl, "_snippets_instalado", False):
         return
     text_ctrl._snippets_instalado = True
+    from app.ui.shortcut_manager import shortcut_manager
 
     def _on_char_hook(event):
-        from app.ui.shortcut_manager import shortcut_manager
         if shortcut_manager.evento_coincide("insertar_fragmento", event):
             _insertar(text_ctrl)
             return

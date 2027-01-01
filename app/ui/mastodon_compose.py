@@ -258,6 +258,16 @@ class ComposeTootDialog(_ComposeAccionesMixin, wx.Dialog):
         self.draft_db_id = draft_db_id
         # Título base (sin el contador) para poder añadirle los caracteres restantes.
         self._titulo_base = self.GetTitle()
+        self._ultimo_lbl_contador = None
+        self._ultimo_excedido = None
+        self._ultimo_titulo_contador = self._titulo_base
+        self._pendiente_restantes_titulo = None
+        # Temporizadores reutilizables (evitan crear/destruir un wx.CallLater en cada pulsación).
+        self._contador_timer = wx.Timer(self)
+        self._titulo_timer = wx.Timer(self)
+        self.Bind(wx.EVT_TIMER, self._on_contador_timer, self._contador_timer)
+        self.Bind(wx.EVT_TIMER, self._on_titulo_timer, self._titulo_timer)
+        self.Bind(wx.EVT_WINDOW_DESTROY, self._on_destroy_timers)
 
         # Cada elemento: {"path": str, "alt": str}
         self.attachments = []
@@ -365,10 +375,11 @@ class ComposeTootDialog(_ComposeAccionesMixin, wx.Dialog):
         vbox.Add(wx.StaticText(self, label=_("Texto de la publicación:")), 0, wx.ALL, 5)
         self.txt_cuerpo = AccessibleTextCtrl(
             self,
-            style=wx.TE_MULTILINE | wx.TE_RICH2,
+            style=wx.TE_MULTILINE,
             name=_("Cuerpo del toot"),
             ayuda_texto=_("Texto principal de su publicación.")
         )
+        self.txt_cuerpo.SetMaxLength(0)
         self.txt_cuerpo.Bind(wx.EVT_TEXT, self._on_text_change)
         self.txt_cuerpo.Bind(wx.EVT_KEY_DOWN, self._on_cuerpo_key)
         from .traductor_redaccion import instalar_traductor_redaccion
