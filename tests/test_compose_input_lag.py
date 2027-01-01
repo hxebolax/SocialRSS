@@ -618,9 +618,28 @@ def test_compositores_editables_sin_te_rich2_y_con_set_max_length_cero(monkeypat
             dlg.Destroy()
 
 
-def test_accessible_text_ctrl_ctrl_backspace_y_descarte_del():
+def test_accessible_text_ctrl_borrado_y_descarte_del_selectivo():
     _app = wx.App.Get() or wx.App(False)
     from app.ui.accessible_controls import AccessibleTextCtrl
+
+    class _KeyCharEv:
+        def __init__(self, kc, uc=0, mods=0):
+            self._kc = kc
+            self._uc = uc
+            self._mods = mods
+            self.skipped = False
+
+        def GetKeyCode(self):
+            return self._kc
+
+        def GetUnicodeKey(self):
+            return self._uc
+
+        def GetModifiers(self):
+            return self._mods
+
+        def Skip(self):
+            self.skipped = True
 
     dlg = wx.Dialog(None)
     try:
@@ -628,6 +647,7 @@ def test_accessible_text_ctrl_ctrl_backspace_y_descarte_del():
         txt.SetMaxLength(0)
         assert not txt.HasFlag(wx.TE_RICH2)
 
+        # --- Ctrl+Retroceso ---
         txt.SetValue("hola mundo")
         txt.SetInsertionPointEnd()
         txt._borrar_palabra_anterior()
@@ -656,27 +676,300 @@ def test_accessible_text_ctrl_ctrl_backspace_y_descarte_del():
         txt._borrar_palabra_anterior()
         assert txt.GetValue() == "hola "
 
-        class _CharEv:
-            def __init__(self, kc, uc):
-                self._kc = kc
-                self._uc = uc
-                self.skipped = False
+        # --- Ctrl+Supr ---
+        txt.SetValue("hola mundo")
+        txt.SetInsertionPoint(0)
+        txt._borrar_palabra_siguiente()
+        assert txt.GetValue() == "mundo"
 
-            def GetKeyCode(self):
-                return self._kc
+        txt.SetValue("hola   mundo")
+        txt.SetInsertionPoint(4)
+        txt._borrar_palabra_siguiente()
+        assert txt.GetValue() == "hola"
 
-            def GetUnicodeKey(self):
-                return self._uc
+        txt.SetValue("hola\nmundo")
+        txt.SetInsertionPoint(4)
+        txt._borrar_palabra_siguiente()
+        assert txt.GetValue() == "holamundo"
 
-            def Skip(self):
-                self.skipped = True
+        txt.SetValue("hola 😀 mundo")
+        txt.SetInsertionPoint(5)
+        txt._borrar_palabra_siguiente()
+        assert txt.GetValue() == "hola mundo"
 
-        ev_del = _CharEv(127, 127)
-        txt._on_char(ev_del)
-        assert ev_del.skipped is False
+        txt.SetValue("hola mundo")
+        txt.SetSelection(0, 4)
+        txt._borrar_palabra_siguiente()
+        assert txt.GetValue() == " mundo"
 
-        ev_a = _CharEv(ord("a"), ord("a"))
+        # --- Descarte de WM_CHAR(127): SOLO tras Ctrl+Retroceso, NUNCA para Supr (WXK_DELETE) ---
+        txt.SetValue("hola mundo")
+        txt.SetInsertionPointEnd()
+        ev_ctrl_back = _KeyCharEv(wx.WXK_BACK, wx.WXK_BACK, wx.MOD_CONTROL)
+        txt._on_key_down(ev_ctrl_back)
+        assert ev_ctrl_back.skipped is False
+        assert txt.GetValue() == "hola "
+
+        ev_del_from_ctrl_back = _KeyCharEv(127, 127, wx.MOD_CONTROL)
+        txt._on_char(ev_del_from_ctrl_back)
+        assert ev_del_from_ctrl_back.skipped is False
+
+        # Supr (WXK_DELETE == 127, unicodeKey == 0, mods == 0) SIEMPRE debe propagarse.
+        ev_supr_kd = _KeyCharEv(wx.WXK_DELETE, wx.WXK_DELETE, 0)
+        txt._on_key_down(ev_supr_kd)
+        assert ev_supr_kd.skipped is True
+        ev_supr_ch = _KeyCharEv(wx.WXK_DELETE, 0, 0)
+        txt._on_char(ev_supr_ch)
+        assert ev_supr_ch.skipped is True
+
+        # Shift+Supr (cortar) también debe propagarse siempre.
+        ev_shift_supr_kd = _KeyCharEv(wx.WXK_DELETE, wx.WXK_DELETE, wx.MOD_SHIFT)
+        txt._on_key_down(ev_shift_supr_kd)
+        assert ev_shift_supr_kd.skipped is True
+        ev_shift_supr_ch = _KeyCharEv(wx.WXK_DELETE, 0, wx.MOD_SHIFT)
+        txt._on_char(ev_shift_supr_ch)
+        assert ev_shift_supr_ch.skipped is True
+
+        # Carácter normal se propaga.
+        ev_a = _KeyCharEv(ord("a"), ord("a"), 0)
         txt._on_char(ev_a)
         assert ev_a.skipped is True
     finally:
         dlg.Destroy()
+
+
+def test_accessible_text_ctrl_seleccion_y_navegacion_parrafos():
+    _app = wx.App.Get() or wx.App(False)
+    from app.ui.accessible_controls import AccessibleTextCtrl
+
+    class _KeyEv:
+        def __init__(self, kc, mods=0):
+            self._kc = kc
+            self._mods = mods
+            self.skipped = False
+
+        def GetKeyCode(self):
+            return self._kc
+
+        def GetModifiers(self):
+            return self._mods
+
+        def Skip(self):
+            self.skipped = True
+
+    dlg = wx.Dialog(None)
+    try:
+        txt = AccessibleTextCtrl(dlg, style=wx.TE_MULTILINE)
+        txt.SetMaxLength(0)
+
+        # Ctrl+Shift+Inicio / Ctrl+Shift+Fin (y conservación de ancla al invertir)
+        txt.SetValue("uno\ndos\ntres")
+        pos_mitad = txt._longitud_nativa("uno\nd")
+        txt.SetInsertionPoint(pos_mitad)
+
+        ev_home = _KeyEv(wx.WXK_HOME, wx.MOD_CONTROL | wx.MOD_SHIFT)
+        txt._on_key_down(ev_home)
+        assert ev_home.skipped is False
+        assert txt.GetSelection() == (0, pos_mitad)
+
+        ev_end = _KeyEv(wx.WXK_END, wx.MOD_CONTROL | wx.MOD_SHIFT)
+        txt._on_key_down(ev_end)
+        assert ev_end.skipped is False
+        assert txt.GetSelection() == (pos_mitad, txt.GetLastPosition())
+
+        # Ctrl+Abajo / Ctrl+Arriba por párrafo (con líneas en blanco y emoji UTF-16)
+        txt.SetValue("p1 😀\n\np2\nlinea b\n\np3")
+        txt.SetInsertionPoint(0)
+
+        for esperado in ("p1 😀\n\n", "p1 😀\n\np2\n", "p1 😀\n\np2\nlinea b\n\n"):
+            ev = _KeyEv(wx.WXK_DOWN, wx.MOD_CONTROL)
+            txt._on_key_down(ev)
+            assert ev.skipped is False
+            assert txt.GetRange(0, txt.GetInsertionPoint()) == esperado
+
+        ev = _KeyEv(wx.WXK_DOWN, wx.MOD_CONTROL)
+        txt._on_key_down(ev)
+        assert txt.GetInsertionPoint() == txt.GetLastPosition()
+
+        for esperado in ("p1 😀\n\np2\nlinea b\n\n", "p1 😀\n\np2\n", "p1 😀\n\n", ""):
+            ev = _KeyEv(wx.WXK_UP, wx.MOD_CONTROL)
+            txt._on_key_down(ev)
+            assert ev.skipped is False
+            assert txt.GetRange(0, txt.GetInsertionPoint()) == esperado
+
+        # Ctrl+Shift+Abajo / Ctrl+Shift+Arriba (selección por párrafo)
+        txt.SetInsertionPoint(0)
+        txt._on_key_down(_KeyEv(wx.WXK_DOWN, wx.MOD_CONTROL | wx.MOD_SHIFT))
+        assert txt.GetStringSelection() == "p1 😀\n\n"
+        txt._on_key_down(_KeyEv(wx.WXK_DOWN, wx.MOD_CONTROL | wx.MOD_SHIFT))
+        assert txt.GetStringSelection() == "p1 😀\n\np2\n"
+        txt._on_key_down(_KeyEv(wx.WXK_UP, wx.MOD_CONTROL | wx.MOD_SHIFT))
+        assert txt.GetStringSelection() == "p1 😀\n\n"
+
+        # En solo lectura: Ctrl+Retroceso y Ctrl+Supr NO borran, pero Ctrl+Shift+Inicio sí selecciona.
+        ro = AccessibleTextCtrl(dlg, value="uno\ndos", style=wx.TE_MULTILINE | wx.TE_READONLY)
+        ro.SetInsertionPointEnd()
+        ro._on_key_down(_KeyEv(wx.WXK_BACK, wx.MOD_CONTROL))
+        ro._on_key_down(_KeyEv(wx.WXK_DELETE, wx.MOD_CONTROL))
+        assert ro.GetValue() == "uno\ndos"
+        ro._on_key_down(_KeyEv(wx.WXK_HOME, wx.MOD_CONTROL | wx.MOD_SHIFT))
+        assert ro.GetSelection() == (0, ro.GetLastPosition())
+    finally:
+        dlg.Destroy()
+
+
+def test_accessible_text_ctrl_paridad_win32_end_to_end():
+    import sys
+    if sys.platform != "win32":
+        pytest.skip("Solo aplica a Win32 EDIT")
+
+    import ctypes
+    _app = wx.App.Get() or wx.App(False)
+    from app.ui.accessible_controls import AccessibleTextCtrl
+
+    user32 = ctypes.windll.user32
+    WM_KEYDOWN, WM_KEYUP, WM_CHAR = 0x0100, 0x0101, 0x0102
+    VK_BACK, VK_SHIFT, VK_CONTROL = 0x08, 0x10, 0x11
+    VK_END, VK_HOME = 0x23, 0x24
+    VK_LEFT, VK_UP, VK_RIGHT, VK_DOWN = 0x25, 0x26, 0x27, 0x28
+    VK_INSERT, VK_DELETE = 0x2D, 0x2E
+
+    class _MSG(ctypes.Structure):
+        _fields_ = [
+            ("hwnd", ctypes.c_void_p), ("message", ctypes.c_uint),
+            ("wParam", ctypes.c_size_t), ("lParam", ctypes.c_ssize_t),
+            ("time", ctypes.c_uint), ("pt_x", ctypes.c_long), ("pt_y", ctypes.c_long),
+        ]
+
+    def _press(dlg, ctrl, vk, ctrl_down=False, shift_down=False, char_code=None):
+        dlg_hwnd = int(dlg.GetHandle())
+        hwnd = int(ctrl.GetHandle())
+        state = (ctypes.c_ubyte * 256)()
+        user32.GetKeyboardState(state)
+        old_state = (ctypes.c_ubyte * 256)(*state)
+        try:
+            state[VK_CONTROL] = 0x80 if ctrl_down else 0x00
+            state[VK_SHIFT] = 0x80 if shift_down else 0x00
+            user32.SetKeyboardState(state)
+            scan = user32.MapVirtualKeyW(vk, 0)
+            lparam = 1 | (scan << 16)
+            if vk in (VK_HOME, VK_END, VK_LEFT, VK_UP, VK_RIGHT, VK_DOWN, VK_DELETE, VK_INSERT):
+                lparam |= (1 << 24)
+            msg = _MSG(hwnd, WM_KEYDOWN, vk, lparam, 0, 0, 0)
+            if not user32.IsDialogMessageW(dlg_hwnd, ctypes.byref(msg)):
+                user32.TranslateMessage(ctypes.byref(msg))
+                user32.DispatchMessageW(ctypes.byref(msg))
+            if char_code is not None:
+                user32.DispatchMessageW(ctypes.byref(_MSG(hwnd, WM_CHAR, char_code, lparam, 0, 0, 0)))
+            m2 = _MSG()
+            while user32.PeekMessageW(ctypes.byref(m2), hwnd, WM_CHAR, WM_CHAR, 1):
+                user32.DispatchMessageW(ctypes.byref(m2))
+            user32.DispatchMessageW(ctypes.byref(_MSG(hwnd, WM_KEYUP, vk, lparam | (1 << 30) | (1 << 31), 0, 0, 0)))
+        finally:
+            user32.SetKeyboardState(old_state)
+
+    # Guardar el texto previo del portapapeles del usuario para restaurarlo al finalizar.
+    prev_clip = None
+    if wx.TheClipboard.Open():
+        try:
+            if wx.TheClipboard.IsSupported(wx.DataFormat(wx.DF_UNICODETEXT)):
+                data = wx.TextDataObject()
+                if wx.TheClipboard.GetData(data):
+                    prev_clip = data.GetText()
+        finally:
+            wx.TheClipboard.Close()
+
+    dlg = wx.Dialog(None)
+    try:
+        txt = AccessibleTextCtrl(dlg, style=wx.TE_MULTILINE)
+        txt.SetMaxLength(0)
+
+        # 1. Supr sin selección y con selección
+        txt.SetValue("hola mundo")
+        txt.SetInsertionPoint(0)
+        _press(dlg, txt, VK_DELETE)
+        assert txt.GetValue() == "ola mundo"
+
+        txt.SetValue("hola mundo")
+        txt.SetSelection(0, 5)
+        _press(dlg, txt, VK_DELETE)
+        assert txt.GetValue() == "mundo"
+
+        # 2. Ctrl+Retroceso con WM_CHAR(0x7F) + Supr inmediatamente después + Ctrl+Z
+        txt.SetValue("hola mundo")
+        txt.SetInsertionPointEnd()
+        _press(dlg, txt, VK_BACK, ctrl_down=True, char_code=0x7F)
+        assert txt.GetValue() == "hola "
+        _press(dlg, txt, ord("Z"), ctrl_down=True)
+        assert txt.GetValue() == "hola mundo"
+        txt.SetInsertionPoint(0)
+        _press(dlg, txt, VK_DELETE)
+        assert txt.GetValue() == "ola mundo"
+
+        # 3. Ctrl+Supr
+        txt.SetValue("hola mundo")
+        txt.SetInsertionPoint(0)
+        _press(dlg, txt, VK_DELETE, ctrl_down=True)
+        assert txt.GetValue() == "mundo"
+
+        # 4. Ctrl+A, Ctrl+Inicio, Ctrl+Fin, Ctrl+Shift+Inicio, Ctrl+Shift+Fin
+        txt.SetValue("uno\ndos\ntres")
+        txt.SetInsertionPoint(5)
+        _press(dlg, txt, ord("A"), ctrl_down=True)
+        assert txt.GetSelection() == (0, txt.GetLastPosition())
+
+        _press(dlg, txt, VK_HOME, ctrl_down=True)
+        assert txt.GetInsertionPoint() == 0
+        _press(dlg, txt, VK_END, ctrl_down=True)
+        assert txt.GetInsertionPoint() == txt.GetLastPosition()
+
+        pos_mid = txt._longitud_nativa("uno\nd")
+        txt.SetInsertionPoint(pos_mid)
+        _press(dlg, txt, VK_HOME, ctrl_down=True, shift_down=True)
+        assert txt.GetSelection() == (0, pos_mid)
+        _press(dlg, txt, VK_END, ctrl_down=True, shift_down=True)
+        assert txt.GetSelection() == (pos_mid, txt.GetLastPosition())
+
+        # 5. Shift+Flechas y Ctrl+Shift+Izq/Der
+        txt.SetValue("hola mundo feliz")
+        txt.SetInsertionPoint(5)
+        _press(dlg, txt, VK_RIGHT, shift_down=True)
+        assert txt.GetSelection() == (5, 6)
+        txt.SetInsertionPoint(5)
+        _press(dlg, txt, VK_RIGHT, ctrl_down=True, shift_down=True)
+        assert txt.GetSelection() == (5, 11)
+        txt.SetInsertionPoint(10)
+        _press(dlg, txt, VK_LEFT, ctrl_down=True, shift_down=True)
+        assert txt.GetSelection() == (5, 10)
+
+        # 6. Portapapeles: Ctrl+C/V, Ctrl+X, Ctrl+Ins/Shift+Ins, Shift+Supr
+        txt.SetValue("abc def")
+        txt.SetSelection(0, 3)
+        _press(dlg, txt, ord("C"), ctrl_down=True)
+        txt.SetInsertionPointEnd()
+        _press(dlg, txt, ord("V"), ctrl_down=True)
+        assert txt.GetValue() == "abc defabc"
+
+        txt.SetValue("abc def")
+        txt.SetSelection(0, 4)
+        _press(dlg, txt, ord("X"), ctrl_down=True)
+        assert txt.GetValue() == "def"
+
+        txt.SetValue("xyz 123")
+        txt.SetSelection(0, 3)
+        _press(dlg, txt, VK_INSERT, ctrl_down=True)
+        txt.SetInsertionPointEnd()
+        _press(dlg, txt, VK_INSERT, shift_down=True)
+        assert txt.GetValue() == "xyz 123xyz"
+
+        txt.SetValue("xyz 123")
+        txt.SetSelection(0, 4)
+        _press(dlg, txt, VK_DELETE, shift_down=True)
+        assert txt.GetValue() == "123"
+    finally:
+        dlg.Destroy()
+        if prev_clip is not None and wx.TheClipboard.Open():
+            try:
+                wx.TheClipboard.SetData(wx.TextDataObject(prev_clip))
+            finally:
+                wx.TheClipboard.Close()

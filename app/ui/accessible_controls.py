@@ -839,14 +839,22 @@ class AccessibleTextCtrl(wx.TextCtrl):
                  size=wx.DefaultSize, style=0, name="Campo de texto", ayuda_texto=""):
         super().__init__(parent, id, value, pos, size, style, name=name)
         self.ayuda_texto = ayuda_texto
-        
-        # Enlazar atajo de ayuda local Ctrl+H y soporte de Ctrl+Retroceso en EDIT clásico
+        # Bandera efímera para descartar únicamente el WM_CHAR(0x7F) que Windows genera tras
+        # Ctrl+Retroceso en EDIT clásico, sin interferir nunca con Supr (WXK_DELETE == 127).
+        self._suprimir_del_char = False
+        # Ancla de selección para extender/contraer selecciones con Ctrl+Shift+Inicio/Fin/Arriba/Abajo.
+        self._ancla_seleccion = None
+
+        # Enlazar ayuda local Ctrl+H y paridad de atajos de edición/navegación en EDIT clásico
         self.Bind(wx.EVT_KEY_DOWN, self._on_key_down)
         self.Bind(wx.EVT_CHAR, self._on_char)
 
     def _on_key_down(self, event):
         key = event.GetKeyCode()
         mod = event.GetModifiers()
+        self._suprimir_del_char = False
+        if not (mod & wx.MOD_SHIFT) and key not in (wx.WXK_SHIFT, wx.WXK_CONTROL, wx.WXK_ALT):
+            self._ancla_seleccion = None
 
         if key == ord('H') and mod == wx.ACCEL_CTRL:
             # Ayuda contextual del propio campo (misma función que Ctrl+H en toda la app).
@@ -858,18 +866,123 @@ class AccessibleTextCtrl(wx.TextCtrl):
             self.WriteText("\n")
         elif (key == wx.WXK_BACK and mod == wx.MOD_CONTROL
               and self.IsEditable() and not self.HasFlag(wx.TE_RICH2)):
-            # El control nativo EDIT de Windows (sin TE_RICH2) no borra la palabra anterior con
-            # Ctrl+Retroceso (inserta el carácter de control ASCII DEL 0x7F). Lo implementamos aquí.
+            # El control nativo EDIT de Windows (sin TE_RICH2) puede insertar ASCII DEL (0x7F)
+            # tras Ctrl+Retroceso. Borramos la palabra anterior y marcamos el 0x7F siguiente.
+            self._suprimir_del_char = True
             self._borrar_palabra_anterior()
+        elif (key in (wx.WXK_DELETE, wx.WXK_NUMPAD_DELETE) and mod == wx.MOD_CONTROL
+              and self.IsEditable() and not self.HasFlag(wx.TE_RICH2)):
+            # Simétrico a Ctrl+Retroceso: borra la palabra siguiente (o la selección activa) de
+            # forma consistente en todas las versiones de Windows.
+            self._borrar_palabra_siguiente()
+        elif (key in (wx.WXK_HOME, wx.WXK_NUMPAD_HOME)
+              and mod == (wx.MOD_CONTROL | wx.MOD_SHIFT)
+              and not self.HasFlag(wx.TE_RICH2)):
+            # Seleccionar desde el cursor/ancla hasta el inicio absoluto del documento.
+            self._seleccionar_hasta(0, hacia_inicio=True)
+        elif (key in (wx.WXK_END, wx.WXK_NUMPAD_END)
+              and mod == (wx.MOD_CONTROL | wx.MOD_SHIFT)
+              and not self.HasFlag(wx.TE_RICH2)):
+            # Seleccionar desde el cursor/ancla hasta el final absoluto del documento.
+            self._seleccionar_hasta(self.GetLastPosition(), hacia_inicio=False)
+        elif (key in (wx.WXK_UP, wx.WXK_NUMPAD_UP, wx.WXK_DOWN, wx.WXK_NUMPAD_DOWN)
+              and mod in (wx.MOD_CONTROL, wx.MOD_CONTROL | wx.MOD_SHIFT)
+              and self.HasFlag(wx.TE_MULTILINE) and not self.HasFlag(wx.TE_RICH2)):
+            # El control EDIT clásico no soporta navegación ni selección por párrafo
+            # (Ctrl+Arriba/Abajo y Ctrl+Shift+Arriba/Abajo).
+            hacia_arriba = key in (wx.WXK_UP, wx.WXK_NUMPAD_UP)
+            seleccionar = bool(mod & wx.MOD_SHIFT)
+            self._mover_por_parrafo(hacia_arriba=hacia_arriba, seleccionar=seleccionar)
         else:
             event.Skip()
 
     def _on_char(self, event):
-        # Descartar el carácter ASCII DEL (0x7F / 127) que Windows genera en WM_CHAR para
-        # Ctrl+Retroceso en el control EDIT estándar (sin TE_RICH2).
-        if (event.GetKeyCode() == 127 or event.GetUnicodeKey() == 127) and not self.HasFlag(wx.TE_RICH2):
-            return
+        # Descartar únicamente el carácter ASCII DEL (0x7F / 127) que Windows genera en WM_CHAR
+        # tras Ctrl+Retroceso en EDIT clásico. Nunca interceptar WXK_DELETE (Supr / Shift+Supr),
+        # que también vale 127 en wx pero tiene unicodeKey==0 y no proviene de Ctrl+Retroceso.
+        if self._suprimir_del_char:
+            self._suprimir_del_char = False
+            if (event.GetKeyCode() == 127
+                    and event.GetUnicodeKey() == 127
+                    and event.GetModifiers() == wx.MOD_CONTROL
+                    and not self.HasFlag(wx.TE_RICH2)):
+                return
         event.Skip()
+
+    def _longitud_nativa(self, fragmento: str) -> int:
+        """Longitud en unidades de posición del control nativo (en EDIT de Windows, '\\n' ocupa
+        2 posiciones por '\\r\\n' y los caracteres fuera del BMP ocupan 2 unidades UTF-16)."""
+        if sys.platform == "win32" and not self.HasFlag(wx.TE_RICH2):
+            return sum(2 if (c == "\n" or ord(c) > 0xFFFF) else 1 for c in fragmento)
+        return len(fragmento)
+
+    def _scroll_caret(self):
+        """Asegura que el cursor quede visible tras mover o extender la selección."""
+        if sys.platform == "win32":
+            try:
+                import ctypes
+                EM_SCROLLCARET = 0x00B7
+                ctypes.windll.user32.SendMessageW(int(self.GetHandle()), EM_SCROLLCARET, 0, 0)
+            except Exception:
+                pass
+
+    def _posicion_cursor_activo(self, hacia_inicio: bool) -> int:
+        """Devuelve la posición del extremo activo de la selección (o el cursor si no hay)."""
+        ini, fin = self.GetSelection()
+        if ini == fin:
+            return ini
+        if self._ancla_seleccion == ini:
+            return fin
+        if self._ancla_seleccion == fin:
+            return ini
+        return ini if hacia_inicio else fin
+
+    def _seleccionar_hasta(self, destino: int, hacia_inicio: bool):
+        """Extiende o contrae la selección desde el ancla activa hasta `destino`."""
+        ini, fin = self.GetSelection()
+        if ini == fin:
+            ancla = ini
+        elif self._ancla_seleccion in (ini, fin):
+            ancla = self._ancla_seleccion
+        else:
+            ancla = fin if hacia_inicio else ini
+        self._ancla_seleccion = ancla
+        self.SetSelection(ancla, destino)
+        self._scroll_caret()
+
+    def _mover_por_parrafo(self, hacia_arriba: bool, seleccionar: bool):
+        """Navega o selecciona al inicio del párrafo actual/anterior o al siguiente párrafo."""
+        texto = self.GetValue() or ""
+        if not texto:
+            return
+        cursor_pos = self._posicion_cursor_activo(hacia_inicio=hacia_arriba)
+        idx = len(self.GetRange(0, cursor_pos))
+        n = len(texto)
+        if hacia_arriba:
+            if idx <= 0:
+                destino_py = 0
+            else:
+                j = idx - 1
+                while j > 0 and texto[j] == "\n":
+                    j -= 1
+                prev_nl = texto.rfind("\n", 0, j)
+                destino_py = 0 if prev_nl == -1 else prev_nl + 1
+        else:
+            pos_nl = texto.find("\n", idx)
+            if pos_nl == -1:
+                destino_py = n
+            else:
+                j = pos_nl + 1
+                while j < n and texto[j] == "\n":
+                    j += 1
+                destino_py = j
+        destino = self._longitud_nativa(texto[:destino_py])
+        if seleccionar:
+            self._seleccionar_hasta(destino, hacia_inicio=hacia_arriba)
+        else:
+            self._ancla_seleccion = None
+            self.SetInsertionPoint(destino)
+            self._scroll_caret()
 
     def _borrar_palabra_anterior(self):
         """Borra la selección activa o la palabra/separador inmediatamente anterior al cursor."""
@@ -899,12 +1012,52 @@ class AccessibleTextCtrl(wx.TextCtrl):
         borrado = prev[i:]
         if not borrado:
             return
-        if sys.platform == "win32" and not self.HasFlag(wx.TE_RICH2):
-            delta = sum(2 if (c == "\n" or ord(c) > 0xFFFF) else 1 for c in borrado)
-        else:
-            delta = len(borrado)
+        delta = self._longitud_nativa(borrado)
         start = max(0, ini - delta)
         self.Remove(start, ini)
+
+    def _borrar_palabra_siguiente(self):
+        """Borra la selección activa o la palabra/separador inmediatamente siguiente al cursor."""
+        ini, fin = self.GetSelection()
+        if ini != fin:
+            self.Remove(ini, fin)
+            return
+        ultimo = self.GetLastPosition()
+        if ini >= ultimo:
+            return
+        resto = self.GetRange(ini, ultimo)
+        if not resto:
+            return
+        i = 0
+        n = len(resto)
+        if resto[0] == "\n":
+            i = 1
+        elif resto[0] in (" ", "\t"):
+            while i < n and resto[i] in (" ", "\t"):
+                i += 1
+            if i < n and resto[i] != "\n":
+                if resto[i].isalnum() or resto[i] == "_":
+                    while i < n and (resto[i].isalnum() or resto[i] == "_"):
+                        i += 1
+                else:
+                    while (i < n and resto[i] not in (" ", "\t", "\n")
+                           and not (resto[i].isalnum() or resto[i] == "_")):
+                        i += 1
+        else:
+            if resto[0].isalnum() or resto[0] == "_":
+                while i < n and (resto[i].isalnum() or resto[i] == "_"):
+                    i += 1
+            else:
+                while (i < n and resto[i] not in (" ", "\t", "\n")
+                       and not (resto[i].isalnum() or resto[i] == "_")):
+                    i += 1
+            while i < n and resto[i] in (" ", "\t"):
+                i += 1
+        borrado = resto[:i]
+        if not borrado:
+            return
+        delta = self._longitud_nativa(borrado)
+        self.Remove(ini, min(ultimo, ini + delta))
 
 
 class CustomTextEntryDialog(wx.Dialog):
