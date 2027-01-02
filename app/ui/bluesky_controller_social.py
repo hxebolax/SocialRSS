@@ -145,7 +145,10 @@ class _SocialMixin:
                     return
                 if firma() != antes:
                     if filas_fn is not None:
-                        (inserter or self.f._insertar_items_incremental)(filas_fn())
+                        if callable(getattr(self.f, "_modal_delante", None)) and self.f._modal_delante():
+                            self.f._diferir_por_modal()
+                        else:
+                            (inserter or self.f._insertar_items_incremental)(filas_fn())
                     event_bus.emit("sound_trigger", sonido)
             return _cb
 
@@ -1178,6 +1181,22 @@ class _SocialMixin:
         f = self.f
         try:
             if f and f.active_bluesky_account_id:
+                if callable(getattr(f, "_modal_delante", None)) and f._modal_delante():
+                    # Modal abierto (p. ej. compositor): sincronizar a la BD en segundo plano
+                    # sin tocar la lista ni lanzar consultas SQL en el hilo de la interfaz.
+                    acc_m = f.active_bluesky_account_id
+                    tipo_m = getattr(f, "active_timeline_type", "home")
+                    if tipo_m == "convos":
+                        bluesky_service.cargar_convos_async(
+                            acc_m, callback=f._cb_sync_diferido_por_modal)
+                    elif tipo_m == "notifications" or (
+                            self._es_buffer_posts(tipo_m) and tipo_m != "bookmarks"):
+                        bluesky_service.cargar_timeline_async(
+                            acc_m, timeline_type=tipo_m,
+                            callback=f._cb_sync_diferido_por_modal)
+                    else:
+                        bluesky_service.cargar_timeline_async(acc_m, timeline_type="home")
+                    return
                 self.actualizar_incremental()
                 return
             # Estás en otra red: sincronizar en segundo plano el Inicio de la cuenta que tiene el

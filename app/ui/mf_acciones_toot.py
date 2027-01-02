@@ -1010,19 +1010,21 @@ class _Mf_acciones_toot:
         try:
             if event.GetActive():
                 # Activada CON un modal abierto (volver de otro escritorio virtual o de otra ventana):
-                # la principal está deshabilitada y parecería colgada; el modal vuelve al frente.
+                # la principal está deshabilitada y parecería colgada; el modal vuelve al frente y
+                # NO se dispara ningún catch-up ni sondeo mientras siga abierto.
                 if self._modal_delante():
                     wx.CallAfter(self._rescatar_modal_al_activar)
-                # Al cerrar un modal (p. ej. el compositor) la ventana se reactiva: repintar lo que
-                # llegó mientras estaba abierto (sin anti-rebote; ver mf_diferido_modal). CallAfter:
-                # el modal termina de desmontarse antes.
-                if getattr(self, "_pendiente_tras_modal", False):
-                    wx.CallAfter(self._ponerse_al_dia_tras_modal)
-                import time as _t
-                ahora = _t.time()
-                if ahora - getattr(self, "_ultima_reactivacion", 0) > 30:
-                    self._ultima_reactivacion = ahora
-                    self._catchup_ligero_al_enfocar()
+                else:
+                    # Al cerrar un modal (p. ej. el compositor) la ventana se reactiva: repintar lo que
+                    # llegó mientras estaba abierto (sin anti-rebote; ver mf_diferido_modal). CallAfter:
+                    # el modal termina de desmontarse antes.
+                    if getattr(self, "_pendiente_tras_modal", False):
+                        wx.CallAfter(self._ponerse_al_dia_tras_modal)
+                    import time as _t
+                    ahora = _t.time()
+                    if ahora - getattr(self, "_ultima_reactivacion", 0) > 30:
+                        self._ultima_reactivacion = ahora
+                        self._catchup_ligero_al_enfocar()
         except Exception:
             pass
         event.Skip()
@@ -1545,6 +1547,11 @@ class _Mf_acciones_toot:
                 # son otras y desalinearía los orígenes); su propio sondeo ya lee de la BD.
                 if getattr(self, "_bandeja_activa", False):
                     return
+                # Con un modal abierto (p. ej. el compositor) no tocar la lista en el hilo de UI;
+                # los datos ya quedaron en la BD y se repintarán al cerrar el modal.
+                if self._modal_delante():
+                    self._diferir_por_modal()
+                    return
                 # Insertar SILENCIOSAMENTE los nuevos en su posición (sin reconstruir
                 # ni mover el foco). Solo se avisa con sonido si de verdad entraron (en su
                 # buffer: en Menciones solo cuentan las menciones; en Notificaciones, el resto).
@@ -1556,6 +1563,8 @@ class _Mf_acciones_toot:
                         event_bus.emit("sound_trigger", "mastodon_new_notification")
                     else:
                         event_bus.emit("sound_trigger", "mastodon_new_status")
+            if self._modal_delante():
+                return
             # Tras refrescar la BD con la página recién traída, actualizar EN SU SITIO los
             # contadores (favoritos/impulsos/respuestas) de las filas visibles que hayan cambiado,
             # sin mover el foco (igual que se actualiza el "hace X minutos").
@@ -1749,7 +1758,7 @@ class _Mf_acciones_toot:
             return
 
         def _cb(cambiados, err):
-            if not err and cambiados:
+            if not err and cambiados and not self._modal_delante():
                 # Repintar EN SU SITIO desde la BD ya actualizada (no mueve el foco).
                 self._refrescar_contadores_mastodon()
         mastodon_service.refrescar_contadores_async(self.active_mastodon_account_id, ids, callback=_cb)

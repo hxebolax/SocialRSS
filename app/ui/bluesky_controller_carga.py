@@ -504,7 +504,14 @@ class _CargaMixin:
         """, (f.active_bluesky_account_id, tipo, limite))
         if not config.get("general", "newest_first", True):
             rows = list(rows)[::-1]
+        # Igual que Mastodon (_filas_mastodon_actual): los posts que YA están pintados en la lista
+        # no se vuelven a formatear ni moderar (solo aportan su posición relativa para los nuevos).
+        ya_en_lista = set(getattr(f, "lista_items_db_ids", None) or ())
         for r in rows:
+            db_id_raw = r[0]
+            if db_id_raw in ya_en_lista:
+                filas.append((db_id_raw, None, "", None, r[4]))
+                continue
             db_id, valores, fecha, media_ev, txt_filtro, contenido = self._valores_post(r)
             if valores.get("_mod_filtrar"):
                 continue  # oculto por moderación (etiquetas + tus preferencias, 8.1)

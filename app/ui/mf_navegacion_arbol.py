@@ -45,18 +45,7 @@ class _Mf_navegacion_arbol:
     def _combo_coincide(self, event, accion):
         """True si la combinación pulsada (evento de teclado) coincide con la tecla configurada para
         'accion'. Se usa en el char-hook para atajos que no van por la tabla de aceleradores."""
-        tpl = shortcut_manager.combo_to_wx(shortcut_manager.obtener_atajo(accion), 0)
-        if not tpl:
-            return False
-        flags, keycode, _mid = tpl
-        mods = 0
-        if flags & wx.ACCEL_CTRL:
-            mods |= wx.MOD_CONTROL
-        if flags & wx.ACCEL_SHIFT:
-            mods |= wx.MOD_SHIFT
-        if flags & wx.ACCEL_ALT:
-            mods |= wx.MOD_ALT
-        return event.GetModifiers() == mods and event.GetKeyCode() == keycode
+        return shortcut_manager.evento_coincide(accion, event)
 
     def _crear_menus(self):
         menubar = wx.MenuBar()

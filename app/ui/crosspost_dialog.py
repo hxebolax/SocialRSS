@@ -14,6 +14,7 @@ from app.core.speech import speak, notificar
 from app.core.config_manager import config
 from app.core.feature_flags import servicio_habilitado, x_cliente_disponible
 from app.ui.accessible_controls import AccessibleTextCtrl
+from app.ui.shortcut_manager import shortcut_manager
 
 try:
     _
@@ -30,6 +31,10 @@ class CrossPostDialog(wx.Dialog):
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER, name=_("Diálogo de publicación cruzada"))
         self.media_paths = []
         self.alt_texts = []
+        self._ultimo_lbl_contador = None
+        self._contador_timer = wx.Timer(self)
+        self.Bind(wx.EVT_TIMER, self._on_contador_timer, self._contador_timer)
+        self.Bind(wx.EVT_WINDOW_DESTROY, self._on_destroy_timers)
         self._destinos = self._reunir_destinos()
         self._init_ui(texto_inicial)
         self.CenterOnParent()
@@ -56,9 +61,10 @@ class CrossPostDialog(wx.Dialog):
         s = wx.BoxSizer(wx.VERTICAL)
         s.Add(wx.StaticText(self, label=_("Texto a publicar en todas las redes marcadas:")), 0, wx.ALL, 5)
         self.txt = AccessibleTextCtrl(self, value=texto_inicial or "",
-                                      style=wx.TE_MULTILINE | wx.TE_RICH2, size=(-1, 160),
+                                      style=wx.TE_MULTILINE, size=(-1, 160),
                                       name=_("Texto de la publicación cruzada"))
-        self.txt.Bind(wx.EVT_TEXT, lambda e: self._actualizar_contador())
+        self.txt.SetMaxLength(0)
+        self.txt.Bind(wx.EVT_TEXT, self._on_text_change)
         # Ctrl+Mayús+Espacio (la misma tecla que en los demás compositores): aquí, al haber varias
         # redes con límites distintos, dice cuántos caracteres LLEVAS ESCRITOS (y de qué límites te
         # pasas), en vez de los que quedan.
@@ -125,19 +131,46 @@ class CrossPostDialog(wx.Dialog):
         todas = all(cb.GetValue() for _r, _a, cb in self.checks)
         self.cb_todas.SetValue(todas)
 
+    def _on_destroy_timers(self, event):
+        if event.GetEventObject() is self:
+            t = getattr(self, "_contador_timer", None)
+            if t is not None:
+                try:
+                    t.Stop()
+                except Exception:
+                    pass
+        event.Skip()
+
+    def _on_contador_timer(self, event):
+        self._actualizar_contador()
+
+    def _on_text_change(self, event):
+        event.Skip()
+        if not config.get("accessibility", "contador_en_vivo", True):
+            return
+        t = getattr(self, "_contador_timer", None)
+        if t is not None:
+            t.StartOnce(180)
+        else:
+            self._actualizar_contador()
+
     def _actualizar_contador(self):
+        if not self:
+            return
         n = len(self.txt.GetValue())
         # Avisar de las redes que se pasan del límite.
         avisos = [red.capitalize() for red, lim in _LIMITES.items() if n > lim]
         if avisos:
-            self.lbl_contador.SetLabel(_("{0} caracteres. Excede el límite de: {1}").format(n, ", ".join(avisos)))
+            etiqueta = _("{0} caracteres. Excede el límite de: {1}").format(n, ", ".join(avisos))
         else:
-            self.lbl_contador.SetLabel(_("{0} caracteres.").format(n))
+            etiqueta = _("{0} caracteres.").format(n)
+        if etiqueta != getattr(self, "_ultimo_lbl_contador", None):
+            self._ultimo_lbl_contador = etiqueta
+            self.lbl_contador.SetLabel(etiqueta)
 
     def _on_char_hook_contador(self, event):
         """Ctrl+Mayús+Espacio: dice por voz cuántos caracteres LLEVAS ESCRITOS (y de qué límites de
         red te pasas). Misma tecla que 'consultar caracteres' del resto de compositores."""
-        from app.ui.shortcut_manager import shortcut_manager
         if shortcut_manager.evento_coincide("consultar_caracteres", event):
             n = len(self.txt.GetValue())
             excede = [red.capitalize() for red, lim in _LIMITES.items() if n > lim]
