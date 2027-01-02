@@ -60133,6 +60133,14 @@ msgstr "no result"
 msgid "¿Quieres ver el de {0}?"
 msgstr "Do you want to see the one for {0}?"
 
+#: app/services/mastodon/seguidores_historial.py:85
+msgid "Comprobaciones anteriores con cambios ({0}):"
+msgstr "Previous checks with changes ({0}):"
+
+#: app/services/mastodon/seguidores_historial.py:87
+msgid "Comprobación del {0}. Seguidores: {1}."
+msgstr "Check from {0}. Followers: {1}."
+
 #~ msgid "&Chats (Espacio marca o desmarca; puedes elegir varios):"
 #~ msgstr "&Chats (Mark or uncheck space; you can choose several):"
 

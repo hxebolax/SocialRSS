@@ -224,7 +224,9 @@ del elemento actual y el total, como en TWBlue ("Inicio, 3 de 120"); se desactiv
   publicaciones más antiguas en los buffers normales.
 - **Cuentas y perfiles:** "Buscar usuarios…" (también remotos), "Ver perfil de una cuenta…" (con
   tu **relación**: te sigue, le sigues, te bloquea), "Novedades de seguidores…" (quién te siguió y
-  quién te dejó de seguir desde la última vez; Mastodon no avisa de esto, la app lo compara).
+  quién te dejó de seguir desde la última vez; Mastodon no avisa de esto, la app lo compara). Las
+  comprobaciones con cambios **se guardan**: al repetir la consulta aparecen debajo las anteriores,
+  con su fecha (las 50 últimas de cada cuenta).
 - **Más en el menú Mastodon:** traducción **con tu propio servidor** si la ofrece (Ctrl+T la usa
   primero y te dice el proveedor), **notificaciones agrupadas** reales ("A Ana y 3 más les
   gustó…", con descarte por grupo), **conversaciones de directos** (lista real del servidor),

@@ -943,29 +943,29 @@ def test_accessible_text_ctrl_paridad_win32_end_to_end():
         assert txt.GetSelection() == (5, 10)
 
         # 6. Portapapeles: Ctrl+C/V, Ctrl+X, Ctrl+Ins/Shift+Ins, Shift+Supr
-        txt.SetValue("abc def")
-        txt.SetSelection(0, 3)
-        _press(dlg, txt, ord("C"), ctrl_down=True)
-        txt.SetInsertionPointEnd()
-        _press(dlg, txt, ord("V"), ctrl_down=True)
-        assert txt.GetValue() == "abc defabc"
+        # El portapapeles es de todo Windows: si otro programa lo tiene abierto en ese instante, el
+        # control no corta ni pega. Cada caso se repite unas veces antes de darlo por fallido.
+        def _con_portapapeles(inicial, hasta, teclas, esperado):
+            import time
+            for _intento in range(10):
+                txt.SetValue(inicial)
+                txt.SetSelection(0, hasta)
+                for vk, mods in teclas:
+                    if vk is None:
+                        txt.SetInsertionPointEnd()
+                    else:
+                        _press(dlg, txt, vk, **mods)
+                if txt.GetValue() == esperado:
+                    return
+                time.sleep(0.1)
+            assert txt.GetValue() == esperado
 
-        txt.SetValue("abc def")
-        txt.SetSelection(0, 4)
-        _press(dlg, txt, ord("X"), ctrl_down=True)
-        assert txt.GetValue() == "def"
-
-        txt.SetValue("xyz 123")
-        txt.SetSelection(0, 3)
-        _press(dlg, txt, VK_INSERT, ctrl_down=True)
-        txt.SetInsertionPointEnd()
-        _press(dlg, txt, VK_INSERT, shift_down=True)
-        assert txt.GetValue() == "xyz 123xyz"
-
-        txt.SetValue("xyz 123")
-        txt.SetSelection(0, 4)
-        _press(dlg, txt, VK_DELETE, shift_down=True)
-        assert txt.GetValue() == "123"
+        al_final = (None, {})
+        ctrl, mayus = {"ctrl_down": True}, {"shift_down": True}
+        _con_portapapeles("abc def", 3, [(ord("C"), ctrl), al_final, (ord("V"), ctrl)], "abc defabc")
+        _con_portapapeles("abc def", 4, [(ord("X"), ctrl)], "def")
+        _con_portapapeles("xyz 123", 3, [(VK_INSERT, ctrl), al_final, (VK_INSERT, mayus)], "xyz 123xyz")
+        _con_portapapeles("xyz 123", 4, [(VK_DELETE, mayus)], "123")
     finally:
         dlg.Destroy()
         if prev_clip is not None and wx.TheClipboard.Open():
@@ -973,3 +973,54 @@ def test_accessible_text_ctrl_paridad_win32_end_to_end():
                 wx.TheClipboard.SetData(wx.TextDataObject(prev_clip))
             finally:
                 wx.TheClipboard.Close()
+
+
+# ---------------------------------------------------------------------------
+# 7. Arreglos al integrar: menciones con varias líneas y guardado del cursor
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("previo, resto", [
+    ("hola ", ""), ("uno\ndos\n", " y sigue\notra"), ("\U0001F600\n\U0001F680 ", " fin \U0001F600")])
+def test_autocompletar_mencion_con_saltos_de_linea_y_emojis(monkeypatch, previo, resto):
+    _app = wx.App.Get() or wx.App(False)
+    import app.ui.mastodon_compose_acciones as mod
+    from app.ui.accessible_controls import AccessibleTextCtrl
+
+    class _Dlg:
+        def __init__(self, *a):
+            pass
+
+        def ShowModal(self):
+            return wx.ID_OK
+
+        def GetSelection(self):
+            return 0
+
+        def Destroy(self):
+            pass
+    monkeypatch.setattr(mod.wx, "SingleChoiceDialog", _Dlg)
+    monkeypatch.setattr(mod, "speak", lambda *a, **k: None)
+    monkeypatch.setattr(mod.db, "query", lambda *a: [("@pepe@m.test", "Pepe")])
+    marco = wx.Frame(None)
+    try:
+        c = mod._ComposeAccionesMixin.__new__(mod._ComposeAccionesMixin)
+        c.txt_cuerpo = t = AccessibleTextCtrl(marco, style=wx.TE_MULTILINE)
+        t.SetValue(previo + "@pe" + resto)
+        t.SetInsertionPoint(t._longitud_nativa(previo + "@pe"))
+        c._autocompletar_mencion()
+        assert t.GetValue() == previo + "@pepe@m.test " + resto
+        assert t.GetRange(0, t.GetInsertionPoint()) == previo + "@pepe@m.test "
+    finally:
+        marco.Destroy()
+
+
+def test_cursor_jetstream_no_aplaza_los_guardados(monkeypatch):
+    import inspect
+    from app.core import config_manager as cm
+    from app.services.bluesky import bluesky_jetstream as bj
+    usados = []
+    monkeypatch.setattr(cm.config, "set_diferido", lambda *a, **k: usados.append(k))
+    js = bj.BlueskyJetstream(clave_cursor="rt:2")
+    js._cursor_us = 5
+    js._guardar_cursor()
+    defecto = inspect.signature(cm.ConfigManager.set_diferido).parameters["retraso"].default
+    assert usados and usados[0].get("retraso", defecto) < bj.INTERVALO_CURSOR_SEC / 10

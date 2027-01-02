@@ -473,6 +473,8 @@ Botones de transporte con acelerador **Alt+letra**: **Alt+R** (Reproducir/Pausar
 | **Esc** | **Cerrar el diálogo sin hacer nada** | **Todos los diálogos** |
 | **Esc** | Cerrar solo la lista desplegable (no el diálogo) | Con el foco en un cuadro combinado o desplegable |
 | **Alt + letra subrayada** | Activar el botón o campo correspondiente | Todos los diálogos |
+| **Ctrl+Retroceso / Ctrl+Suprimir** | Borrar la palabra anterior o la siguiente | Cuadro de texto de publicar en Mastodon y Bluesky, publicación cruzada y editor de hilos (Windows) |
+| **Ctrl+Flecha arriba / abajo** | Ir al párrafo anterior o al siguiente (con Mayús, seleccionando) | Cuadro de texto de publicar en Mastodon y Bluesky, publicación cruzada y editor de hilos (Windows) |
 
 ---
 

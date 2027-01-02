@@ -67,7 +67,9 @@ class _ComposeAccionesMixin:
         import re
         texto = self.txt_cuerpo.GetValue()
         pos = self.txt_cuerpo.GetInsertionPoint()
-        antes = texto[:pos]
+        # GetRange y no texto[:pos]: en el control de Windows un salto de línea (y un emoji) ocupa dos
+        # posiciones, así que la posición del cursor no sirve de índice del texto.
+        antes = self.txt_cuerpo.GetRange(0, pos)
         m = re.search(r"@([\w.]*)$", antes)
         if not m:
             speak(_("Escriba @ y parte del nombre, luego pulse Ctrl+Espacio."), interrupt=True)
@@ -90,9 +92,9 @@ class _ComposeAccionesMixin:
             acct = accts[dlg.GetSelection()]  # incluye la @
             # Reemplazar el token @parcial por la mención completa + espacio.
             nuevo_antes = antes[:m.start()] + acct + " "
-            nuevo_texto = nuevo_antes + texto[pos:]
+            nuevo_texto = nuevo_antes + texto[len(antes):]
             self.txt_cuerpo.SetValue(nuevo_texto)
-            self.txt_cuerpo.SetInsertionPoint(len(nuevo_antes))
+            self.txt_cuerpo.SetInsertionPoint(self.txt_cuerpo._longitud_nativa(nuevo_antes))
             speak(_("Mención insertada: {0}").format(acct), interrupt=True)
         dlg.Destroy()
 

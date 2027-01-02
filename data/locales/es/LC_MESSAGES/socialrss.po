@@ -9153,6 +9153,9 @@ msgstr "Compositor de X"
 msgid "Comprobaciones actualizadas: {0}."
 msgstr "Comprobaciones actualizadas: {0}."
 
+msgid "Comprobaciones anteriores con cambios ({0}):"
+msgstr "Comprobaciones anteriores con cambios ({0}):"
+
 msgid "Comprobaciones del servidor"
 msgstr "Comprobaciones del servidor"
 
@@ -9163,6 +9166,9 @@ msgstr ""
 
 msgid "Comprobación automática de reglas BPC"
 msgstr "Comprobación automática de reglas BPC"
+
+msgid "Comprobación del {0}. Seguidores: {1}."
+msgstr "Comprobación del {0}. Seguidores: {1}."
 
 msgid "Comprobación terminada: {0}"
 msgstr "Comprobación terminada: {0}"
@@ -16581,13 +16587,6 @@ msgstr ""
 "He guardado tu lista actual: {0} seguidores.\n"
 "\n"
 "La próxima vez que abras esta opción te diré quién te ha seguido y quién te ha dejado de seguir desde ahora."
-
-msgid ""
-"Es la primera vez: se ha guardado la lista de tus {n} seguidores. La próxima"
-" vez verás quién se ha ido y quién ha llegado."
-msgstr ""
-"Es la primera vez: se ha guardado la lista de tus {n} seguidores. La próxima"
-" vez verás quién se ha ido y quién ha llegado."
 
 msgid "Es la sesión en curso: se irán añadiendo entradas nuevas."
 msgstr "Es la sesión en curso: se irán añadiendo entradas nuevas."
@@ -29136,9 +29135,6 @@ msgstr "Nuevos"
 msgid "Nuevos seguidores"
 msgstr "Nuevos seguidores"
 
-msgid "Nuevos:"
-msgstr "Nuevos:"
-
 msgid "Numeración:"
 msgstr "Numeración:"
 
@@ -34388,9 +34384,6 @@ msgstr "Seguidores _en común con el autor…"
 msgid "Seguidores actuales: {0}."
 msgstr "Seguidores actuales: {0}."
 
-msgid "Seguidores ahora: {n}"
-msgstr "Seguidores ahora: {n}"
-
 msgid "Seguidores conocidos"
 msgstr "Seguidores conocidos"
 
@@ -36762,9 +36755,6 @@ msgstr "Te gusta"
 
 msgid "Te han dejado de seguir ({0}):"
 msgstr "Te han dejado de seguir ({0}):"
-
-msgid "Te han dejado de seguir:"
-msgstr "Te han dejado de seguir:"
 
 msgid ""
 "Te han invitado a la sala {0}.\n"

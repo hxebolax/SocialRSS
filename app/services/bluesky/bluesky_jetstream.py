@@ -91,6 +91,10 @@ def analizar_evento(evento: dict, mi_did: str = "", palabras: Optional[List[str]
     return res
 
 
+# Cada cuánto se guarda el cursor en disco (al cerrar se guarda siempre).
+INTERVALO_CURSOR_SEC = 60
+
+
 class BlueskyJetstream:
     """Suscripción a Jetstream con la misma interfaz que BlueskyFirehose (start/stop/activo,
     on_match, on_follow_activity), más cursor persistido por `clave_cursor`."""
@@ -134,9 +138,10 @@ class BlueskyJetstream:
                 return
             cursores[self.clave_cursor] = valor
             if not inmediato and hasattr(config, "set_diferido"):
-                # Guardado diferido: evita serializar y hacer fsync de settings.json cada 15 s
-                # bajo el lock global de configuración mientras la app está en uso.
-                config.set_diferido("bluesky", "jetstream_cursor", cursores, retraso=30.0)
+                # Diferido con el retraso normal: el temporizador es único para toda la configuración
+                # y cada llamada lo reinicia, así que un retraso mayor que INTERVALO_CURSOR_SEC
+                # aplazaría sin fin este guardado y los del resto de ajustes.
+                config.set_diferido("bluesky", "jetstream_cursor", cursores)
             else:
                 config.set("bluesky", "jetstream_cursor", cursores)
             self._cursor_guardado = time.time()
@@ -230,7 +235,7 @@ class BlueskyJetstream:
                                 raise ConnectionError("Jetstream sin respuesta al ping.")
                             continue
                         self._procesar_crudo(crudo)
-                        if time.time() - self._cursor_guardado > 15:
+                        if time.time() - self._cursor_guardado > INTERVALO_CURSOR_SEC:
                             self._guardar_cursor()
             except Exception as e:
                 if not self._running:

@@ -1,1 +1,43 @@
 SocialRSS Accessible Suite. Novedades de la versión 1.0.37.
+
+
+MASTODON Y BLUESKY: PUBLICACIONES QUE NO APARECÍAN
+
+- Mastodon: si la conexión en tiempo real se cortaba, o si llegaban publicaciones con la aplicación
+  cerrada, podían quedar sin mostrarse para siempre. Bastaba con que entrara una publicación nueva
+  en directo, o con publicar algo tú, antes de descargar lo anterior. Ahora cada actualización parte
+  de lo último que se descargó sin huecos y trae todo lo que falte, en Inicio, Notificaciones,
+  Menciones, Enviados y listas.
+- Mastodon: cuando la conexión en tiempo real se rehace sola tras un corte, la aplicación pide
+  enseguida lo que llegó mientras tanto.
+- Mastodon: las listas ya no se quedan solo con las 40 publicaciones más recientes en cada
+  actualización. Conservan lo anterior y añaden lo nuevo.
+- Bluesky: cada actualización traía como mucho 40 publicaciones. Si habían entrado más desde la
+  última vez, las de en medio no aparecían. Ahora se sigue descargando hasta enlazar con lo que ya
+  tenías, en Inicio, Enviados, listas, cronologías de usuarios, Notificaciones y Menciones.
+- Los huecos que ya tuvieras de antes no se rellenan solos.
+
+
+MASTODON: NOVEDADES DE SEGUIDORES GUARDADAS
+
+- "Novedades de seguidores" guarda las comprobaciones en las que hubo cambios. Al repetir la
+  consulta, debajo del resultado de ahora aparecen las anteriores con su fecha, de la más reciente a
+  la más antigua. Se conservan las 50 últimas de cada cuenta, en Windows y en Linux.
+
+
+ESCRITURA EN LOS CUADROS DE PUBLICACIÓN
+
+- Corregido un fallo de Windows por el que, al escribir rápido, se perdían letras o una acababa al
+  final del texto, sobre todo la primera después de un espacio. Afectaba a las ventanas de publicar
+  en Mastodon y en Bluesky, a la publicación cruzada y al editor de hilos.
+- En esos cuadros funcionan Ctrl+Retroceso y Ctrl+Suprimir para borrar por palabras, Ctrl+Flecha
+  arriba y Ctrl+Flecha abajo para moverse por párrafos, y las mismas teclas con Mayúsculas para
+  seleccionar. Control+Z deshace solo el último cambio.
+- Con una ventana de escribir abierta, la lista principal de Bluesky ya no se actualiza por detrás:
+  se pone al día al cerrarla. En Mastodon se han cubierto los casos que faltaban.
+
+
+LINUX: NIX Y NIXOS
+
+- El repositorio incluye un paquete para Nix y NixOS, con flake, uso sin flakes y módulo de sistema.
+  Las instrucciones están en el archivo README.
