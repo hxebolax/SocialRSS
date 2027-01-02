@@ -893,32 +893,8 @@ class _Mf_media_servicio:
             if err or not res:
                 speak(_("No se pudieron comprobar los seguidores: {0}").format(err or ""), interrupt=True)
                 return
-            if res.get("primera_vez"):
-                self._mostrar_texto_largo(_("Novedades de seguidores"), _(
-                    "Es la primera vez que compruebas tus seguidores en esta cuenta.\n"
-                    "He guardado tu lista actual: {0} seguidores.\n\n"
-                    "La próxima vez que abras esta opción te diré quién te ha seguido y quién te ha "
-                    "dejado de seguir desde ahora.").format(res.get("total", 0)))
-                return
-            nuevos = res.get("nuevos") or []
-            perdidos = res.get("perdidos") or []
-            descarga = res.get("descarga", "completa")
-            lineas = [_("Seguidores actuales: {0}.").format(res.get("total", 0)), ""]
-            lineas.append(_("Te han seguido ({0}):").format(len(nuevos)))
-            lineas += ["  {0} (@{1})".format(d["display_name"] or d["acct"], d["acct"]) for d in nuevos] \
-                or ["  " + _("(nadie nuevo)")]
-            lineas.append("")
-            if descarga == "completa":
-                lineas.append(_("Te han dejado de seguir ({0}):").format(len(perdidos)))
-                lineas += ["  {0} (@{1})".format(d["display_name"] or d["acct"], d["acct"]) for d in perdidos] \
-                    or ["  " + _("(nadie)")]
-            else:
-                # Descarga parcial o limitada: comparar las bajas daría "unfollows" FALSOS
-                # (las páginas no descargadas parecerían pérdidas), así que no se muestran.
-                lineas.append(_("No se pudo descargar la lista completa de seguidores esta vez "
-                                "(conexión o cuenta muy grande), así que no puedo comprobar "
-                                "quién te ha dejado de seguir. Vuelve a intentarlo más tarde."))
-            self._mostrar_texto_largo(_("Novedades de seguidores"), "\n".join(lineas))
+            from app.services.mastodon.seguidores_historial import texto
+            self._mostrar_texto_largo(_("Novedades de seguidores"), texto(res))
 
         mastodon_service.novedades_seguidores_async(self.active_mastodon_account_id, callback=_finish)
 

@@ -59,7 +59,7 @@ class _TimelinesMixin:
                     st = self._procesar_y_guardar_toot(account_id, payload, conn=conn)
                     conn.execute(
                         "INSERT OR IGNORE INTO mastodon_timeline_statuses "
-                        "(account_id, timeline, status_db_id) VALUES (?, ?, ?)",
+                        "(account_id, timeline, status_db_id, provisional) VALUES (?, ?, ?, 1)",
                         (account_id, timeline_key, st.id))
                 return True
             if tipo == "status_update" and isinstance(payload, dict):
@@ -69,7 +69,13 @@ class _TimelinesMixin:
                 return True
             if tipo == "notification" and isinstance(payload, dict):
                 with db.transaccion() as conn:
+                    db_id = f"{account_id}_{payload['id']}"
+                    existia = conn.execute("SELECT 1 FROM mastodon_notifications WHERE id = ?",
+                                           (db_id,)).fetchone()
                     self._procesar_y_guardar_notificacion(account_id, payload, conn=conn)
+                    if not existia:
+                        conn.execute("UPDATE mastodon_notifications SET provisional = 1 WHERE id = ?",
+                                     (db_id,))
                 return True
             if tipo == "delete" and payload:
                 self.borrar_estado_cache(account_id, str(payload))
@@ -293,14 +299,19 @@ class _TimelinesMixin:
             # alguna publicación pública es irrelevante; no se pierde nada de Inicio/Notificaciones.
             rellenables = ("home", "sent", "hashtag", "notifications")
 
-            if max_id is None and min_id is None and timeline_type in rellenables:
+            if max_id is None and min_id is None and (
+                    timeline_type in rellenables or timeline_type.startswith("list:")):
                 # Refresco: traer TODO lo más nuevo que el último guardado, paginando
                 # hacia adelante para no perder toots si hay más de 'limit' nuevos.
                 # Cursor por ID (no por fecha): la API pagina por id, y los toots federados traen un
                 # created_at desalineado con su id local. Coger el id MAYOR como min_id del refresco.
+                # Solo cuenta lo CONFIRMADO (provisional = 0): lo que entra por el streaming o al
+                # publicar tú puede ser más nuevo que un hueco aún sin descargar (un corte, o lo que
+                # llegó con la app cerrada), y partir de ahí lo dejaba perdido para siempre.
                 if timeline_type == "notifications":
                     fila = db.query_one(
                         "SELECT notification_id FROM mastodon_notifications WHERE account_id = ? "
+                        "AND COALESCE(provisional, 0) = 0 "
                         "ORDER BY CAST(notification_id AS INTEGER) DESC LIMIT 1",
                         (account_id,))
                 else:
@@ -308,6 +319,7 @@ class _TimelinesMixin:
                         SELECT s.status_id FROM mastodon_statuses s
                         JOIN mastodon_timeline_statuses t ON s.id = t.status_db_id
                         WHERE t.account_id = ? AND t.timeline = ?
+                          AND COALESCE(t.provisional, 0) = 0
                         ORDER BY CAST(s.status_id AS INTEGER) DESC LIMIT 1
                     """, (account_id, timeline_type))
                 ultimo = fila[0] if fila and fila[0] else None
@@ -328,6 +340,10 @@ class _TimelinesMixin:
                         except Exception:
                             break
                         paginas += 1
+            elif (timeline_type == "direct" and max_id is None and min_id is None
+                    and self.tiene_pag_next(account_id, timeline_type)):
+                # Refresco de directos: la primera página, sin mover el cursor de "cargar más".
+                results = _fetch(limit=pag) or []
             elif min_id is not None:
                 # Sondeo incremental (directos, marcadores, favoritos...): solo lo más nuevo,
                 # una página basta (no tiene sentido paginar hacia atrás aquí).
@@ -362,7 +378,10 @@ class _TimelinesMixin:
                         if timeline_type == "notifications":
                             # Devolver también los dicts de notificación para que la capa de UI
                             # pueda contar las nuevas y distinguir menciones de otras notificaciones.
-                            statuses.append(self._procesar_y_guardar_notificacion(account_id, status, conn=_conn))
+                            notif = self._procesar_y_guardar_notificacion(account_id, status, conn=_conn)
+                            _conn.execute("UPDATE mastodon_notifications SET provisional = 0 "
+                                          "WHERE id = ? AND provisional = 1", (notif["id"],))
+                            statuses.append(notif)
                         else:
                             conv_id = None
                             conv_unread = 0
@@ -383,7 +402,9 @@ class _TimelinesMixin:
                                     (conv_id, conv_unread, status_obj.id))
                             # Guardar relación en mastodon_timeline_statuses
                             _conn.execute(
-                                "INSERT OR IGNORE INTO mastodon_timeline_statuses (account_id, timeline, status_db_id) VALUES (?, ?, ?)",
+                                "INSERT INTO mastodon_timeline_statuses (account_id, timeline, status_db_id) "
+                                "VALUES (?, ?, ?) ON CONFLICT(account_id, timeline, status_db_id) "
+                                "DO UPDATE SET provisional = 0 WHERE provisional = 1",
                                 (account_id, timeline_type, status_obj.id)
                             )
                     except Exception as e:

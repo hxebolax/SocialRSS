@@ -1567,8 +1567,9 @@ class _Mf_acciones_toot:
         # (firehose) NO se rellenan: se pide solo UNA página de lo más nuevo (min_id), para que
         # actualizar el buffer mientras lo miras no traiga ni vuelque cientos de toots de golpe
         # (eso bloqueaba la interfaz). Es como hace TWBlue.
-        rellenables = ("home", "sent", "notifications", "mentions")
-        usar_min_id = None if self.active_timeline_type in rellenables else min_id
+        rellenables = ("home", "sent", "notifications", "mentions", "direct")
+        usar_min_id = None if (self.active_timeline_type in rellenables
+                               or self.active_timeline_type.startswith("list:")) else min_id
         mastodon_service.cargar_timeline_async(
             self.active_mastodon_account_id,
             timeline_type=self.active_timeline_type,

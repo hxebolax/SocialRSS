@@ -102,6 +102,7 @@ class MastodonStreamingManager:
         self._ultimo_dato = 0.0
         self._n_eventos = 0        # novedades recibidas por el streaming
         self._n_latidos = 0        # latidos de mantenimiento del servidor
+        self._ultima_recuperacion = 0.0   # último aviso de "recupera lo perdido" por un corte
 
     def _marcar_dato(self, evento=False):
         """Apunta que ACABA de llegar algo por el streaming.
@@ -115,6 +116,23 @@ class MastodonStreamingManager:
             self._n_eventos += 1
         else:
             self._n_latidos += 1
+
+    def _recuperar_tras_corte(self):
+        """Una conexión se cortó y Mastodon.py la rehízo por su cuenta: avisa (on_reconnect) para pedir
+        lo que llegó mientras tanto, que el servidor no reenvía. Varias conexiones caen a la vez, así
+        que se junta en un aviso."""
+        import time
+        ahora = time.monotonic()
+        if self._ultima_recuperacion and ahora - self._ultima_recuperacion < 5:
+            return
+        self._ultima_recuperacion = ahora
+        log.info("Streaming de Mastodon (cuenta %s): conexión rehecha tras un corte; se recupera lo "
+                 "perdido.", self._account_id)
+        if self._on_reconnect:
+            try:
+                self._on_reconnect()
+            except Exception:
+                pass
 
     def segundos_sin_datos(self) -> float:
         """Cuánto hace que no llega nada por el streaming. 0 si aún no ha arrancado del todo."""
@@ -282,7 +300,23 @@ class MastodonStreamingManager:
                     kw["filters_changed_handler"] = lambda: ev("notifications", "filters_changed", None)
                 if con_conv:
                     kw["conversation_handler"] = lambda c, kk=key: ev(kk, "conversation", c)
+                # Mastodon.py reconecta sola tras un corte y no avisa: se apunta el corte y, con el
+                # primer dato de la conexión nueva, se pide recuperar lo que faltó.
+                corte = threading.Event()
+
+                def _tras_corte():
+                    if corte.is_set():
+                        corte.clear()
+                        self._recuperar_tras_corte()
+
+                def _con_recuperacion(fn):
+                    def _h(*a):
+                        fn(*a)
+                        _tras_corte()
+                    return _h
+                kw = {nombre: _con_recuperacion(fn) for nombre, fn in kw.items()}
                 listener = CallbackStreamListener(**kw)
+                listener.on_abort = lambda *_a: corte.set()
                 # Mastodon.py no admite un manejador de latidos en el constructor, así que se
                 # engancha sobre la instancia (conservando el comportamiento original).
                 latido_original = listener.handle_heartbeat
@@ -293,6 +327,7 @@ class MastodonStreamingManager:
                         latido_original()
                     except Exception:
                         pass
+                    _tras_corte()
                 listener.handle_heartbeat = _latido
                 return listener
 

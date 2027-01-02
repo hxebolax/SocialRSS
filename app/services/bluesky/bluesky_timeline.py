@@ -25,7 +25,53 @@ def known_likers_json(viewer) -> str:
         return ""
     return json.dumps({"count": max(int(total), len(nombres)), "nombres": nombres}, ensure_ascii=False)
 
+
+# Páginas que se encadenan como mucho en un refresco para alcanzar lo último guardado (de 100 en 100).
+MAX_PAGINAS_HUECO = 15
+
+
+def _fecha_evento(item) -> str:
+    """Fecha por la que el servidor ordena un elemento: la del repost o, en una publicación, la más
+    antigua entre creación e indexado. Vale también para una notificación. '' si no la trae."""
+    reason = _g(item, "reason", default=None)
+    if reason is not None and not isinstance(reason, str):
+        f = _g(reason, "indexed_at", "indexedAt", default="")
+        if f:
+            return str(f)
+    post = _g(item, "post", default=None) or item
+    indexado = str(_g(post, "indexed_at", "indexedAt", default="") or "")
+    creado = ""
+    if not isinstance(reason, str):   # en una notificación, 'reason' es texto: manda el indexado
+        creado = str(_g(_g(post, "record", default=None), "created_at", "createdAt", default="") or "")
+    return min((f for f in (indexado, creado) if f), default="")
+
+
 class _TimelineMixin:
+    def _paginar_hasta(self, account_id: int, pedir: Callable, campo: str, marca: str, limit: int):
+        """Pide la primera página y, si no alcanza 'marca' (fecha de lo último que había guardado),
+        sigue hacia atrás hasta alcanzarla. Devuelve (elementos, última respuesta).
+
+        Antes un refresco traía solo la primera página: si habían entrado más publicaciones que esas
+        desde la última vez, las de en medio no aparecían nunca. Todo se reúne ANTES de guardar: si
+        una página falla, no se guarda nada y el siguiente refresco lo reintenta entero."""
+        resp = self._get_con_reintentos(account_id, lambda: pedir(None, limit))
+        items = list(_g(resp, campo, default=[]) or [])
+        pagina, paginas = items, 1
+        while marca and pagina:
+            cursor = _g(resp, "cursor")
+            fecha = next((f for f in map(_fecha_evento, reversed(pagina)) if f), "")
+            if not cursor or not fecha or fecha[:19] < marca[:19]:
+                break
+            if paginas >= MAX_PAGINAS_HUECO:
+                log.warning(f"Bluesky: hay más novedades de las que se descargan de una vez (cuenta "
+                            f"{account_id}); las más antiguas quedan sin traer.")
+                break
+            resp = self._get_con_reintentos(account_id, lambda c=cursor: pedir(c, 100))
+            pagina = list(_g(resp, campo, default=[]) or [])
+            items.extend(pagina)
+            paginas += 1
+        return items, resp
+
     def cargar_timeline_async(self, account_id: int, timeline_type: str = "home",
                              actor: Optional[str] = None, limit: int = 40,
                              cargar_mas: bool = False,
@@ -98,8 +144,27 @@ class _TimelineMixin:
                 campo_feed = "posts"  # search devuelve PostView, no FeedViewPost
             else:
                 _pedir = lambda: client.get_timeline(cursor=cursor, limit=limit)  # noqa: E731
-            resp = self._get_con_reintentos(account_id, _pedir)
-            feed = _g(resp, campo_feed, default=[])
+            # Buffers cronológicos: en un refresco se rellena el hueco hasta lo último guardado.
+            # sort_key IS NULL = añadido al publicar tú, no por una descarga: no sirve de marca.
+            pedir_pagina = {
+                "home": lambda c, n: client.get_timeline(cursor=c, limit=n),
+                "sent": lambda c, n: client.get_author_feed(actor=obj, cursor=c, limit=n),
+                "author": lambda c, n: client.get_author_feed(actor=obj, cursor=c, limit=n),
+                "list": lambda c, n: client.app.bsky.feed.get_list_feed(
+                    {"list": uri, "cursor": c, "limit": n}),
+            }.get(timeline_type.split(":", 1)[0]) if timeline_type != "author" else None
+            if pedir_pagina and not cargar_mas:
+                fila = db.query_one(
+                    "SELECT MAX(COALESCE(t.reason_indexed_at, CASE WHEN COALESCE(p.created_at,'') != '' "
+                    "THEN MIN(p.created_at, p.indexed_at) ELSE p.indexed_at END)) "
+                    "FROM bluesky_timeline_posts t JOIN bluesky_posts p ON p.id = t.post_db_id "
+                    "WHERE t.account_id = ? AND t.timeline = ? AND t.sort_key IS NOT NULL",
+                    (account_id, timeline_type))
+                feed, resp = self._paginar_hasta(account_id, pedir_pagina, campo_feed,
+                                                 (fila[0] if fila else "") or "", limit)
+            else:
+                resp = self._get_con_reintentos(account_id, _pedir)
+                feed = _g(resp, campo_feed, default=[])
 
             nuevo_cursor = _g(resp, "cursor")
             self._cursors[clave_cursor] = nuevo_cursor
@@ -148,6 +213,11 @@ class _TimelineMixin:
                         (account_id, timeline_type, post_obj.id, base - idx,
                          reason_idx, reason_json, fc, req_id),
                     )
+                    # Publicado desde aquí: se guardó sin orden; ahora ya se conoce el del servidor.
+                    _conn.execute(
+                        "UPDATE bluesky_timeline_posts SET sort_key = ? WHERE account_id = ? "
+                        "AND timeline = ? AND post_db_id = ? AND sort_key IS NULL",
+                        (base - idx, account_id, timeline_type, post_obj.id))
             return posts
 
         # unique_key (auditoría Bluesky 7.5): refresco manual, temporizador, sondeo de
@@ -173,8 +243,16 @@ class _TimelineMixin:
         return f"{account_id}:{timeline_type}:{actor or ''}" not in getattr(self, "_agotados", set())
 
     def _cargar_notificaciones(self, account_id, client, cursor, limit, clave_cursor):
-        resp = client.app.bsky.notification.list_notifications(
-            {"cursor": cursor, "limit": limit})
+        def _pedir(c, n):
+            return client.app.bsky.notification.list_notifications({"cursor": c, "limit": n})
+        if cursor:
+            resp = _pedir(cursor, limit)
+            notifs = _g(resp, "notifications", default=[])
+        else:
+            fila = db.query_one("SELECT MAX(indexed_at) FROM bluesky_notifications WHERE account_id = ?",
+                                (account_id,))
+            notifs, resp = self._paginar_hasta(account_id, _pedir, "notifications",
+                                               (fila[0] if fila else "") or "", limit)
         nuevo_cursor = _g(resp, "cursor")
         self._cursors[clave_cursor] = nuevo_cursor
         # Estado explícito de "no hay más páginas" (auditoría BSKY-006): cuando el cursor
@@ -182,7 +260,7 @@ class _TimelineMixin:
         self._sin_mas_paginas(clave_cursor, nuevo_cursor is None)
         salida = []
         with db.transaccion() as _conn:
-            for n in _g(resp, "notifications", default=[]):
+            for n in notifs:
                 salida.append(self._procesar_y_guardar_notificacion(account_id, n, conn=_conn))
         # Fuera de la transacción (NUNCA red dentro de una escritura): completar el texto de
         # las publicaciones propias que aún no estaban en la caché local.
@@ -230,13 +308,24 @@ class _TimelineMixin:
         antes se bajaba una página general y se filtraba localmente, así que una página
         llena de "me gusta" podía dejar fuera menciones más antiguas."""
         relevantes = ("mention", "reply", "quote")
-        resp = client.app.bsky.notification.list_notifications(
-            {"cursor": cursor, "limit": limit, "reasons": list(relevantes)})
+        def _pedir(c, n):
+            return client.app.bsky.notification.list_notifications(
+                {"cursor": c, "limit": n, "reasons": list(relevantes)})
+        if cursor:
+            resp = _pedir(cursor, limit)
+            notifs = _g(resp, "notifications", default=[])
+        else:
+            fila = db.query_one(
+                "SELECT MAX(p.indexed_at) FROM bluesky_timeline_posts t "
+                "JOIN bluesky_posts p ON p.id = t.post_db_id "
+                "WHERE t.account_id = ? AND t.timeline = 'mentions'", (account_id,))
+            notifs, resp = self._paginar_hasta(account_id, _pedir, "notifications",
+                                               (fila[0] if fila else "") or "", limit)
         nuevo_cursor = _g(resp, "cursor")
         self._cursors[clave_cursor] = nuevo_cursor
         self._sin_mas_paginas(clave_cursor, nuevo_cursor is None)
         uris = []
-        for n in _g(resp, "notifications", default=[]):
+        for n in notifs:
             if _g(n, "reason") in relevantes:
                 uris.append(_g(n, "uri"))
         posts = []

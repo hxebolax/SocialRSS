@@ -228,7 +228,7 @@ class MastodonComposer:
                     for _tl in buffers:
                         _db.execute(
                             "INSERT OR IGNORE INTO mastodon_timeline_statuses "
-                            "(account_id, timeline, status_db_id) VALUES (?, ?, ?)",
+                            "(account_id, timeline, status_db_id, provisional) VALUES (?, ?, ?, 1)",
                             (account_id, _tl, st.id))
                     from app.core.event_bus import event_bus as _bus
                     _bus.emit("mastodon_publicado", account_id)

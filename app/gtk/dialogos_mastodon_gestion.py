@@ -300,14 +300,8 @@ def novedades_seguidores(padre, account_id: int):
     def _fin(r, err):
         if err or not r:
             return notificar(_("No se pudo comprobar: {e}").format(e=err or ""))
-        if r.get("primera_vez"):
-            return texto_en_dialogo(padre, _("Novedades de seguidores"),
-                                    _("Es la primera vez: se ha guardado la lista de tus {n} seguidores. La próxima vez verás quién "
-                                      "se ha ido y quién ha llegado.").format(n=r.get("total", 0)))
-        lineas = [_("Seguidores ahora: {n}").format(n=r.get("total", 0)), ""]
-        lineas += [_("Nuevos:")] + [f"  {c['display_name']} (@{c['acct']})" for c in r.get("nuevos", [])]
-        lineas += ["", _("Te han dejado de seguir:")] + [f"  {c['display_name']} (@{c['acct']})" for c in r.get("perdidos", [])]
-        texto_en_dialogo(padre, _("Novedades de seguidores"), "\n".join(lineas))
+        from app.services.mastodon.seguidores_historial import texto
+        texto_en_dialogo(padre, _("Novedades de seguidores"), texto(r))
     mastodon_service.novedades_seguidores_async(account_id, callback=_fin)
 
 

@@ -195,7 +195,11 @@ class _SocialMixin:
             #    COMPLETA se reemplaza; con parcial/limitada solo se AÑADEN los confirmados
             #    (no se borra a nadie del snapshot: podrían seguir siendo seguidores).
             ahora = datetime.now(timezone.utc).isoformat()
+            # Las comprobaciones anteriores con cambios se conservan (ver seguidores_historial).
+            from app.services.mastodon import seguidores_historial
+            previas = seguidores_historial.leer(account_id)
             with db.transaccion():
+                seguidores_historial.guardar(account_id, ahora, len(actuales), nuevos, perdidos, descarga)
                 if descarga == "completa":
                     db.execute("DELETE FROM mastodon_seguidores_snapshot WHERE account_id = ?", (account_id,))
                 for fid, d in actuales.items():
@@ -206,7 +210,7 @@ class _SocialMixin:
                            "ON CONFLICT(account_id) DO UPDATE SET ultima = excluded.ultima",
                            (account_id, ahora))
             return {"primera_vez": primera_vez, "total": len(actuales),
-                    "nuevos": nuevos, "perdidos": perdidos, "descarga": descarga}
+                    "nuevos": nuevos, "perdidos": perdidos, "descarga": descarga, "anteriores": previas}
         task_manager.start_task(_bg, callback=callback, pass_context=True)
 
     def obtener_timeline_usuario_async(self, account_id: int, acct: str, callback: Optional[Callable] = None):
@@ -349,25 +353,11 @@ class _SocialMixin:
         task_manager.start_task(_bg, callback=callback, success_sound="ready", error_sound="error", pass_context=True)
 
     def cargar_timeline_lista_async(self, account_id: int, list_id, timeline_key: str, callback: Optional[Callable] = None):
-        """Descarga el timeline de una lista y lo guarda con su clave de timeline."""
-        def _bg(ctx):
-            client = self.obtener_cliente(account_id)
-            statuses = client.timeline_list(list_id, limit=40)
-            n = 0
-            with db.transaccion() as _conn:
-                _conn.execute("DELETE FROM mastodon_timeline_statuses WHERE account_id = ? AND timeline = ?", (account_id, timeline_key))
-                for raw in (statuses or []):
-                    try:
-                        st = self._procesar_y_guardar_toot(account_id, raw, conn=_conn)
-                        _conn.execute(
-                            "INSERT OR IGNORE INTO mastodon_timeline_statuses (account_id, timeline, status_db_id) VALUES (?, ?, ?)",
-                            (account_id, timeline_key, st.id)
-                        )
-                        n += 1
-                    except Exception as e:
-                        log.debug(f"No se pudo guardar toot de lista: {e}")
-            return n
-        task_manager.start_task(_bg, callback=callback, pass_context=True)
+        """Trae lo nuevo de una lista a su buffer. Va por la carga común, que rellena el hueco: antes
+        cada refresco vaciaba el buffer y dejaba solo las 40 más recientes."""
+        self.cargar_timeline_async(
+            account_id, timeline_type=f"list:{list_id}",
+            callback=(lambda st, err: callback(None if err else len(st or []), err)) if callback else None)
 
     # (Los FILTROS DEL SERVIDOR están en mastodon_filtros.py, _FiltrosMixin.)
 

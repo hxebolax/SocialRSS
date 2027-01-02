@@ -491,7 +491,7 @@ class _Mf_arranque_streaming:
         incremental) en vez de traer una página entera de 40. Devuelve None (traer página, rellenando
         hueco) para los timelines de ALTA prioridad donde no queremos perder nada aunque entren muchos
         entre eventos (home, notificaciones, menciones); igual que el sondeo del buffer activo."""
-        rellenables = ("home", "sent", "notifications", "mentions")
+        rellenables = ("home", "sent", "notifications", "mentions", "direct")
         if timeline_key in rellenables or ":" in timeline_key:
             return None
         try:

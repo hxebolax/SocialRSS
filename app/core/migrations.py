@@ -256,6 +256,33 @@ def ejecutar_migraciones():
             """)
         except Exception as e:
             log.error(f"Error al crear tabla mastodon_seguidores_meta: {e}")
+    try:
+        db.execute("""
+        CREATE TABLE IF NOT EXISTS mastodon_seguidores_historial (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            account_id INTEGER NOT NULL,
+            fecha TEXT NOT NULL,
+            total INTEGER DEFAULT 0,
+            nuevos_json TEXT,
+            perdidos_json TEXT,
+            descarga TEXT,
+            FOREIGN KEY(account_id) REFERENCES accounts(id) ON DELETE CASCADE
+        )
+        """)
+    except Exception as e:
+        log.error(f"Error al crear tabla mastodon_seguidores_historial: {e}")
+
+    # Migración dinámica: 'provisional' = 1 en lo que entró por el streaming o por publicar tú, sin que
+    # una descarga normal haya confirmado que no falta nada antes. El refresco parte de lo último NO
+    # provisional; si no, un toot en vivo tras un corte dejaba saltado para siempre lo del corte.
+    for tabla in ("mastodon_timeline_statuses", "mastodon_notifications"):
+        try:
+            db.execute(f"SELECT provisional FROM {tabla} LIMIT 1")
+        except Exception:
+            try:
+                db.execute(f"ALTER TABLE {tabla} ADD COLUMN provisional INTEGER DEFAULT 0")
+            except Exception as e:
+                log.error(f"Error al añadir columna provisional a {tabla}: {e}")
 
     # Migración dinámica: columna 'position' para ordenar cuentas, feeds y
     # categorías a gusto del usuario (Ctrl+Arriba/Abajo en el árbol).
