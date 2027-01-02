@@ -43,3 +43,6 @@ _actualizacion_error.log
 
 # Resto de setup.py (metadatos de setuptools)
 *.egg-info/
+
+# Nix
+/result
